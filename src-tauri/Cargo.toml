@@ -1,0 +1,28 @@
+[package]
+name = "gantry"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "RouterCraft - CNC control and CAM for GRBL routers"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+gantry-core = { path = "../crates/gantry-core" }
+gantry-sim = { path = "../crates/gantry-sim" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde_json = "1"
+base64 = "0.22"
+notify = "6"
+# Checks a downloaded update.
+sha2 = "0.10"
+
+# Tuned for build time: whole-program LTO with one codegen unit made every installer build
+# re-optimise the entire app for minutes. The app is not CPU-bound enough to notice.
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+incremental = false

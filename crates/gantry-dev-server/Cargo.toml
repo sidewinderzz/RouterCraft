@@ -1,0 +1,21 @@
+[package]
+name = "gantry-dev-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Runs the RouterCraft UI in a normal browser (WebSocket bridge to gantry-core), for testing"
+
+[dependencies]
+gantry-core = { path = "../gantry-core" }
+gantry-sim = { path = "../gantry-sim" }
+serde_json.workspace = true
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "signal", "time"] }
+tower-http = { version = "0.6", features = ["fs"] }
+futures-util = "0.3"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+sha2 = "0.10"
+getrandom = "0.2"
+
+[dev-dependencies]
+gantry-tools = { path = "../gantry-tools" }

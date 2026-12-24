@@ -1,0 +1,17 @@
+[Unit]
+Description=Build and start the RouterCraft server (retries until the Pi is online)
+After=network-online.target NetworkManager.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/routercraft/pi/build.sh
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=infinity
+Nice=15
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+{
+ "warnings": [
+  "Tool changes (M6) were removed. The trace runs every toolpath with whatever bit is in the spindle.",
+  "Arcs in the XZ/YZ planes (G18/G19) became straight moves to the same end point.",
+  "Removed probing moves (G38). Probe before running the trace, not during it.",
+  "The file sets its own work offsets (G92 or G10). Check the trace carefully; offsets set mid-file can land at a different height in the trace.",
+  "Removed canned drilling cycles (G81-G89). grbl doesn't run them anyway.",
+  "Removed $J jog commands from the file."
+ ],
+ "units": "mm",
+ "stats": {
+  "zRaised": 8,
+  "linesDropped": 9,
+  "spindleRemoved": 1,
+  "toolChangesRemoved": 1,
+  "dwellsRemoved": 1
+ }
+}

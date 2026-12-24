@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/sidewinderzz/RouterCraft/security/policy
+    about: Please don't write it in public. This page says where to send it.
+  - name: How do I ...?
+    url: https://github.com/sidewinderzz/RouterCraft/blob/main/docs/MANUAL.md
+    about: The manual goes from the first start to alarms and errors.

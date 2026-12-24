@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#121416">
+<title>RouterCraft pendant</title>
+<style>
+/* Dark panels, orange accent, big STOP top right.
+   Layout: ONE page that never scrolls. X Y Z share one line. What is used all
+   the time is on the page (Go to XY0, the jog pad); the rest opens from the menu buttons (Zero,
+   Go to, Probe, Macros) as a sheet under the top bar, so STOP is always there. No joystick, no
+   scroll wheels. The step sits in the middle of the pad, as on the PC: a little button between
+   the arrows and one between Z+ and Z-. They only open the choices; they never move anything. */
+:root{--bg:#121416;--panel:#1c1f23;--raised:#272b31;--line:#383e46;--ink:#eceff1;--muted:#98a1a9;--accent:#f0822a;--ok:#5cc98a;--warn:#e8b04a;--stop:#d32f2f;--stop-hi:#ff5a4f;--blue:#5aa2ff;--gap:6px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.app{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;gap:var(--gap);padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
+button{font:600 1rem system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:2px 6px;-webkit-touch-callout:none}
+button:active{filter:brightness(1.3)}
+button:disabled{opacity:.35}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.hidden{display:none!important}
+
+/* ---- top bar: status, help, STOP (never covered) ---- */
+.top{display:flex;gap:var(--gap);flex:none;height:52px}
+.stat{flex:1;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 10px;min-width:0;font-size:.95rem}
+.stat i{width:11px;height:11px;border-radius:50%;background:var(--muted);flex:none}
+.stat.ready i{background:var(--ok)}.stat.warn i{background:var(--warn)}.stat.moving i{background:var(--blue)}.stat.fault i{background:var(--stop-hi)}
+.stat.fault{color:var(--stop-hi);font-weight:700;border-color:var(--stop);background:#2a1715}
+.stat span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat small{color:var(--muted);font:600 .78rem system-ui}
+.ib{width:46px;min-height:0;padding:0;display:grid;place-items:center;color:var(--muted);background:var(--panel)}
+.stop{width:112px;min-height:0;border:0;border-radius:14px;background:var(--stop);color:#fff;font:800 1.3rem system-ui;letter-spacing:.1em;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25)}
+.stop:active{background:var(--stop-hi)}
+.stop.live{animation:live 1.2s ease-in-out infinite}
+@keyframes live{50%{box-shadow:0 0 0 4px #ff5a4f66,inset 0 -4px 0 rgba(0,0,0,.25)}}
+
+/* ---- the page: everything below the top bar. Nothing in here scrolls. ---- */
+.stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--gap);container-type:inline-size}
+/* X Y Z on one line, with the Zero menu at the end. */
+.dro{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px 3px 3px 10px;height:44px}
+.dro div{display:flex;align-items:baseline;gap:5px;min-width:0}
+.dro b{font:800 .8rem system-ui;color:var(--muted)}
+.dro span{font:700 clamp(13px,4.1vw,19px) ui-monospace,Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The numbers shrink to fit the line, by its width and the longest number (--n characters), so
+   they never run into each other on a narrow phone, sideways, or far from zero in mm. */
+.dro{container-type:inline-size}
+.dro span{font-size:max(10px,min(clamp(13px,4.1vw,19px),(100cqw - 126px)/(1.86*var(--n,6))))}
+.menu{display:flex;align-items:center;justify-content:center;gap:1px;white-space:nowrap}
+.menu svg{width:16px;height:16px;color:var(--muted)}
+.dro .menu{min-height:0;height:36px;padding:0 4px 0 9px;font-size:.88rem}
+.quick{flex:1 0 auto;max-height:60px;display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:var(--gap)}
+.quick button{min-height:48px;font-size:.92rem;padding:0 2px}
+.go0{background:#3a2410;border-color:var(--accent);color:var(--accent)}
+/* No Probe menu (no touch plate, no BitSetter): Go to XY0 takes its place too. */
+.quick.three{grid-template-columns:1.35fr 1fr 1fr}
+/* Jog pad. Every button is square: as big as four fit across the page, smaller
+   when the page is short. The pad sits at the bottom. With the steps inside the pad, the height
+   they used goes to the menu buttons above: two rows of two on a phone tall enough for it. */
+.padbox{flex:0 1000 auto;margin-top:auto;height:calc(3*min((100cqw - 10px - 4*var(--gap))/4,112px) + 2*var(--gap));min-height:0;container-type:size;display:grid;place-items:end center}
+.pad{--c:min((100cqw - 10px - 4*var(--gap))/4,(100cqh - 2*var(--gap))/3,112px);display:grid;grid-template-columns:repeat(3,var(--c)) 10px var(--c);grid-template-rows:repeat(3,var(--c));gap:var(--gap)}
+.pad button{min-height:0;font-size:1.15rem;touch-action:none;display:grid;place-items:center}
+.pad .zk{background:#1e2530;border-color:#3d5070}
+.pad button.held{background:#b45309;border-color:#f59e0b}
+.pad .diag{color:var(--muted)}
+.pad .diag svg{width:26px;height:26px}
+/* The little buttons in the middle: the step now, a tap opens the steps and the jog speed.
+   Dashed, so they read as a setting and not as a move. While the machine jogs they are Stop jog. */
+.pad .stepb{border-style:dashed;background:transparent;color:var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;margin:clamp(0px,(var(--c) - 52px)*.25,8px);line-height:1.05;touch-action:manipulation}
+.pad .stepb b{font:800 clamp(13px,var(--c)*.21,17px) system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.pad .stepb small{font:600 .68rem system-ui;color:var(--muted)}
+.pad .stepb svg{display:none;fill:currentColor;stroke:none;width:26px;height:26px}
+.pad .stepb.stopping{border-style:solid;background:var(--raised);color:var(--ink)}
+.pad .stepb.stopping b,.pad .stepb.stopping small{display:none}
+.pad .stepb.stopping svg{display:block}
+/* Job: a strip under the pad at a bit change or a hold, the whole page while it cuts. */
+.job{flex:none;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px;min-height:52px}
+.job .txt{min-width:0;font-size:.85rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job button{min-width:96px}
+.cut{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.cut b{font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pctrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex:none}
+.cut .pct{font:700 2rem ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.pctrow span+span{color:var(--muted);font-size:.95rem;white-space:nowrap}
+.cut .msg{color:var(--muted);font-size:.9rem;flex:1;min-height:0;overflow:hidden}
+.bar{height:10px;background:var(--raised);border-radius:8px;overflow:hidden;flex:none}.bar i{display:block;height:100%;background:var(--accent);width:0}
+.cut .row button{min-height:72px;height:clamp(72px,22dvh,150px);font-size:1.2rem}
+.ok{background:#173322;border-color:#2f6a45;color:#bfe6c9}.wn{background:#3a2a10;border-color:#7a5a20;color:var(--warn)}
+.row{display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;flex:none}
+.row.one{grid-template-columns:1fr}
+.row3{grid-template-columns:1fr 1fr 1fr}
+
+/* ---- menus: a sheet over the page, under the top bar. Fits without scrolling. ---- */
+.sheet{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.sheet-head{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding-left:4px}
+.sheet-head b{font-size:1.05rem}
+.sheet-head span{flex:1;min-width:0;text-align:right;color:var(--muted);font:600 clamp(10px,3.1vw,13px) ui-monospace,Consolas,Menlo,monospace;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.sheet-head button{width:52px;min-height:44px;padding:0;display:grid;place-items:center}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.pane button{min-height:52px}
+.grp{display:contents}
+.lbl{font:700 .72rem system-ui;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:2px 2px -4px;flex:none}
+.note{font-size:.85rem;color:var(--muted);flex:none}
+.note.bad{color:var(--warn)}
+/* Has the controller seen the plate touch the bit? */
+.note.check{padding:7px 10px;border:1px solid #7a5a20;border-radius:10px;background:#2a2113;color:var(--ink)}
+.note.check:empty{display:none}
+.note.check.good{border-color:#2f6a45;background:#14251b}
+.note li{margin:0 0 7px}.note ul{margin:0;padding-left:18px}
+.corners{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:var(--gap);flex:none}
+.corners .c{grid-column:2;grid-row:1/3;align-self:center}
+.xyin{display:grid;grid-template-columns:1fr 1fr 84px;gap:var(--gap);flex:none}
+input{font:600 1.1rem ui-monospace,Consolas,monospace;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;min-height:48px;width:100%;user-select:text;-webkit-user-select:text;text-align:center}
+.list{display:grid;gap:var(--gap);grid-template-columns:1fr 1fr;flex:none}
+.list button{overflow:hidden}
+/* Step and jog speed choices: one row each, the one in use lit. */
+.opts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:var(--gap);flex:none}
+.opts button{min-height:60px;padding:0;font-size:1rem;font-variant-numeric:tabular-nums}
+.opts button.on{background:#3a2410;border-color:var(--accent);color:var(--accent)}
+.pager{flex:none;display:grid;grid-template-columns:72px 1fr 72px;align-items:center;text-align:center;color:var(--muted);margin-top:auto}
+/* Hold buttons: zeroing, probing and macros fire when the bar fills (one confirmation). */
+.hold,.two{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.hold{touch-action:none}
+.hold .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffffff33;pointer-events:none}
+.hold.filling .fill{width:100%;transition:width var(--hold,.7s) linear}
+.hold b,.two b{font-weight:inherit}
+.hold b,.hold small,.two b,.two small{position:relative;pointer-events:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hold small,.two small{font:500 .74rem system-ui;color:var(--muted)}
+/* A label too long for its button wraps onto a second line instead of being cut off. */
+.hold b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;text-align:center}
+.list .hold b{font-size:.92rem;padding:0 4px;overflow-wrap:anywhere}
+.hold.probe{background:#3a2410;border-color:var(--accent);color:var(--accent)}
+.pane .big{min-height:60px}
+
+.toast{position:fixed;left:12px;right:12px;top:calc(68px + env(safe-area-inset-top,0px));background:#000d;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:.92rem;pointer-events:none;z-index:9}
+.toast.bad{border-color:var(--stop);color:#ffb4ad}
+.gate{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:16px}
+.gate h1{font-size:1.3rem;margin:0}
+.gate input{font-size:1.8rem;letter-spacing:6px;max-width:260px}
+.gate button{width:100%;max-width:260px;min-height:52px}
+
+@media (max-height:540px) and (orientation:portrait){.pane{gap:6px}.pane button{min-height:44px}.pane .big{min-height:50px}.sheet{gap:6px}
+ /* A short phone: the rows above the pad get thinner so the square pad keeps a usable size,
+    also with the Resume strip under it. */
+ .top{height:46px}.dro{height:42px}.dro .menu{height:34px}.quick button{min-height:40px}.job{min-height:46px}.job button{min-height:38px}.opts button{min-height:50px}}
+@media (max-width:340px){.stop{width:100px}.ib{width:40px}}
+/* A phone tall enough: the four menu buttons take two rows of two, big and easy to hit. Go to XY0
+   (the one that moves the machine) is in the row away from the pad. */
+@media (orientation:portrait) and (min-height:600px){
+ .quick,.quick.three{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;flex:1 0 auto;max-height:190px}
+ .quick.three .go0{grid-column:1/3}
+ .quick button{min-height:54px;font-size:1.05rem}
+}
+/* Phone on its side: readouts, menus and steps on the left, the pad on the right. */
+@media (orientation:landscape) and (max-height:540px){
+ #main{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;column-gap:10px}
+ #main>.dro,#main>.quick{grid-column:1}
+ /* The menu buttons fill the left side under the readouts: two rows of two. */
+ #main>.quick{grid-row:2/5;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;max-height:none}
+ .quick.three .go0{grid-column:1/3}
+ #main>.padbox{grid-column:2;grid-row:1/5;height:auto;margin-top:0;place-items:center}
+ /* Resume goes under the pad, so the left side keeps its full height. */
+ #main.strip>.padbox{grid-row:1/4}
+ #main>.job{grid-column:2;grid-row:4;min-height:46px}
+ #main>.job button{min-height:38px}
+ #main>.cut{grid-column:1/3;grid-row:2/5}
+ .cut .row button{min-height:52px;height:auto}
+ .top{height:46px}
+ .pane{display:grid;grid-template-columns:1fr 1fr;align-content:start}
+ .pane>.lbl,.pane>.note,.pane>.pager,.pane>.list,.pane>.opts{grid-column:1/3}
+ #macros{grid-template-columns:repeat(4,1fr)}
+ .grp{display:flex;flex-direction:column;gap:8px;min-width:0}
+ /* The bit change goes beside Measure bit: its buttons say what they are for. */
+ .pane[data-pane=probe]>.lbl{display:none}
+ .pane button,.pane .big{min-height:46px}
+}
+/* Sideways with the browser's bars showing leaves about 300 px: thinner rows on the left. */
+@media (orientation:landscape) and (max-height:330px){.top{height:42px}.dro{height:42px}.dro .menu{height:34px}.quick button{min-height:40px}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top">
+  <div class="stat" id="foot"><i></i><span id="status">Connecting…</span><small id="unit"></small></div>
+  <button class="ib hidden" id="helpBtn" data-sheet="help" type="button" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.4v.2"/></svg></button>
+  <button class="stop hidden" id="stop" type="button">STOP</button>
+ </div>
+
+ <div class="stage">
+  <div class="gate hidden" id="pair">
+   <h1>Pair this phone</h1>
+   <p class="note">Scan the QR code in RouterCraft (phone icon, top bar), or type its 6-digit code.</p>
+   <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+   <button class="go0" id="pairBtn" type="button">Pair</button>
+   <p id="perr" style="color:#ffb4ad"></p>
+  </div>
+
+  <div id="main" class="hidden">
+   <div class="dro">
+    <div><b>X</b><span id="d0">—</span></div>
+    <div><b>Y</b><span id="d1">—</span></div>
+    <div><b>Z</b><span id="d2">—</span></div>
+    <button class="menu" id="zeroBtn" data-sheet="zero" type="button">Zero<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+   </div>
+
+   <div class="quick" id="quick">
+    <button class="go0" data-go="goto_zero" type="button">Go to XY0</button>
+    <button class="menu" data-sheet="goto" type="button">Go to<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="menu" id="probeBtn" data-sheet="probe" type="button">Probe<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+    <button class="menu" data-sheet="macros" type="button">Macros<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+   </div>
+
+   <div class="padbox" id="pad"><div class="pad">
+    <button class="diag" data-j="-1,1,0" type="button" aria-label="X minus Y plus"><svg viewBox="0 0 24 24"><path d="M17 17L7 7M7 15V7h8"/></svg></button><button data-j="0,1,0" type="button">Y+</button><button class="diag" data-j="1,1,0" type="button" aria-label="X plus Y plus"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></button><span></span><button class="zk" data-j="0,0,1" type="button">Z+</button>
+    <button data-j="-1,0,0" type="button">X−</button><button class="stepb" id="xyStep" type="button" aria-label="XY step"><b id="xyV"></b><small id="xyU"></small><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button><button data-j="1,0,0" type="button">X+</button><span></span><button class="stepb zk" id="zStep" type="button" aria-label="Z step"><b id="zV"></b><small id="zU"></small><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+    <button class="diag" data-j="-1,-1,0" type="button" aria-label="X minus Y minus"><svg viewBox="0 0 24 24"><path d="M17 7L7 17M7 9v8h8"/></svg></button><button data-j="0,-1,0" type="button">Y−</button><button class="diag" data-j="1,-1,0" type="button" aria-label="X plus Y minus"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></svg></button><span></span><button class="zk" data-j="0,0,-1" type="button">Z−</button>
+   </div></div>
+
+   <!-- A bit change or a hold: the pad stays, with Resume under it. -->
+   <div class="job hidden" id="jobStrip"><div class="txt" id="stripTxt"></div><button class="ok" data-resume type="button">Resume</button></div>
+
+   <!-- While a job cuts, jogging is off: the page shows the job and big Pause / Resume. -->
+   <div class="cut hidden" id="cut">
+    <b id="jobName"></b>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="pctrow"><span class="pct" id="jobPct"></span><span id="jobLeft"></span></div>
+    <div class="msg" id="jobInfo"></div>
+    <div class="row"><button class="wn" id="pause" type="button">Pause</button><button class="ok" data-resume type="button">Resume</button></div>
+   </div>
+  </div>
+
+  <!-- Menus. One sheet; the pane that matches the button shows. -->
+  <div class="sheet hidden" id="sheet">
+   <div class="sheet-head"><b id="sheetTitle"></b><span id="sheetPos"></span><button id="sheetClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+   <div class="pane hidden" data-pane="zero" data-title="Zero">
+    <div class="row">
+     <button class="hold big" data-zero="X" type="button"><span class="fill"></span><b>Hold: Zero X</b></button>
+     <button class="hold big" data-zero="Y" type="button"><span class="fill"></span><b>Hold: Zero Y</b></button>
+     <button class="hold big" data-zero="XY" type="button"><span class="fill"></span><b>Hold: Zero X and Y</b></button>
+     <button class="hold big" data-zero="Z" type="button"><span class="fill"></span><b>Hold: Zero Z</b></button>
+    </div>
+    <div class="note" id="zeroNote"></div>
+   </div>
+
+   <!-- Every move here lifts Z to the safe height first and never lowers it. X/Y boxes sit at
+        the top so the phone's keyboard never covers them. -->
+   <div class="pane hidden" data-pane="goto" data-title="Go to">
+    <div class="grp">
+    <div class="xyin"><input id="gx" inputmode="decimal" placeholder="X" aria-label="X"><input id="gy" inputmode="decimal" placeholder="Y" aria-label="Y"><button id="gxy" type="button">Go</button></div>
+    <div class="lbl">Stock</div>
+    <div class="corners" id="corners">
+     <button data-pt="back-left" type="button">Back-left</button>
+     <button data-pt="center" class="c" type="button">Center</button>
+     <button data-pt="back-right" type="button">Back-right</button>
+     <button data-pt="front-left" type="button">Front-left</button>
+     <button data-pt="front-right" type="button">Front-right</button>
+    </div>
+    <div class="note hidden" id="noStock">No stock size yet. Set it on the PC (Job tab, Stock).</div>
+    </div>
+    <div class="grp">
+    <div class="lbl" id="spotsLbl">Spots</div>
+    <div class="list" id="spots" style="grid-template-columns:1fr 1fr 1fr"></div>
+    <div class="lbl" data-has="home">Machine</div>
+    <div class="row" data-has="home"><button data-go="goto_home" type="button">Home corner</button><button data-go="goto_front" type="button">Bit change spot</button></div>
+    </div>
+   </div>
+
+   <!-- The PC's probe buttons, with the PC's probe settings: those the machine has (data-has).
+        Probe Z says where a BitZero sits, because it is not as high hooked on a corner as it is
+        lying flat. -->
+   <div class="pane hidden" data-pane="probe" data-title="Probe">
+    <div class="note check" id="plateNote" role="status"></div>
+    <button class="hold probe big" data-do="probe_xyz" data-has="bitzero" style="--hold:.9s" type="button"><span class="fill"></span><b>Hold: Probe XYZ</b><small>BitZero on the corner, bit in the bore</small></button>
+    <div class="row" id="probeZ" data-has="plate">
+     <button class="hold probe big" data-do="probe_z" data-sits="flat" style="--hold:.9s" type="button"><span class="fill"></span><b>Hold: Probe Z</b><small>plate flat on top</small></button>
+     <button class="hold probe big" data-do="probe_z" data-sits="corner" data-has="bitzero" style="--hold:.9s" type="button"><span class="fill"></span><b>Hold: Probe Z</b><small>plate on a corner</small></button>
+    </div>
+    <button class="hold big" data-do="measure_bit" data-mode="reference" data-has="bitsetter" style="--hold:.9s" type="button"><span class="fill"></span><b>Hold: Measure bit</b><small>BitSetter, Z zero stays</small></button>
+    <div class="lbl" data-has="bitsetter">Change bit</div>
+    <div class="row" data-has="bitsetter"><button class="two big" data-go="goto_front" type="button"><b>1. To the front</b><small>to change the bit</small></button><button class="hold big" data-do="measure_bit" data-mode="shift" style="--hold:.9s" type="button"><span class="fill"></span><b>2. Hold: Measure</b><small>moves Z zero</small></button></div>
+    <div class="note bad" id="probeNote"></div>
+   </div>
+
+   <!-- The user's own plain G-code macros from the PC, a page at a time (no scrolling). -->
+   <div class="pane hidden" data-pane="macros" data-title="Macros">
+    <div class="list" id="macros"></div>
+    <div class="pager hidden" id="pager"><button id="pgPrev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5"/></svg></button><span id="pgTxt"></span><button id="pgNext" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M10 7l5 5-5 5"/></svg></button></div>
+   </div>
+
+   <!-- Step and jog speed, opened from the little buttons in the middle of the pad. A pick is
+        applied and the menu closes. The same presets as the PC, changed from either side. -->
+   <div class="pane hidden" data-pane="step" data-title="Step">
+    <div class="lbl" id="stepLbl"></div>
+    <div class="opts" id="optStep"></div>
+    <div class="lbl" id="feedLbl"></div>
+    <div class="opts" id="optFeed"></div>
+   </div>
+
+   <div class="pane hidden" data-pane="help" data-title="How it works">
+    <div class="note"><ul>
+     <li>Tap a jog button for one step. Hold it to keep moving, let go to stop.</li>
+     <li>The middle buttons show the step. Tap one to change the step or the jog speed. While the machine jogs, they stop it.</li>
+     <li>Zero, probes and macros start when you hold the button until its bar fills.</li>
+     <li>Every Go to lifts Z first and never lowers it.</li>
+     <li>Steps, speed and units are the PC's. Jobs start from the PC, and jogging is off while one cuts.</li>
+     <li>STOP needs Wi-Fi. Keep the machine's own switch in reach.</li>
+    </ul></div>
+   </div>
+  </div>
+ </div>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const each = (sel, fn) => document.querySelectorAll(sel).forEach(fn);
+let token = null; try { token = localStorage.getItem("gantryToken"); } catch (e) {}
+let last = null, fails = 0;
+
+const req = async (path, body) => {
+  // The command travels in a header: a request is whole the moment it arrives, so a dropped
+  // Wi-Fi link can't leave RouterCraft waiting for the rest of it. "now" is the last time this phone
+  // heard from RouterCraft: a press that comes in late moves nothing.
+  if (body && last && last.now != null) body = Object.assign({ now: last.now }, body);
+  const quit = new AbortController(), timer = setTimeout(() => quit.abort(), body ? 5000 : 2500);
+  let r;
+  try {
+    r = await fetch(path, { method: body ? "POST" : "GET", cache: "no-store", signal: quit.signal,
+      headers: Object.assign(body ? { "X-RouterCraft": encodeURIComponent(JSON.stringify(body)) } : {}, token ? { Authorization: "Bearer " + token } : {}) });
+  } catch (e) { throw new Error("No answer from RouterCraft. Check the phone's Wi-Fi."); }
+  finally { clearTimeout(timer); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { token = null; try { localStorage.removeItem("gantryToken"); } catch (e) {} show(); }
+  if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j;
+};
+let toastT = 0;
+const toast = (t, bad) => { const el = $("toast"); clearTimeout(toastT); if (!t) { el.classList.add("hidden"); return; } el.textContent = t; el.className = "toast" + (bad ? " bad" : ""); toastT = setTimeout(() => el.classList.add("hidden"), bad ? 5000 : 2200); };
+const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const cmd = (c, args, done) => req("/api/cmd", { cmd: c, args: args || {} }).then(() => { if (done) toast(done); return true; }).catch((e) => { toast(e.message, true); buzz([40, 60, 40]); return false; });
+const show = () => { $("pair").classList.toggle("hidden", !!token); each("#main,#stop,#helpBtn", (el) => el.classList.toggle("hidden", !token)); if (!token) closeSheet(); };
+
+// ---------- menus: one sheet under the top bar ----------
+let sheetOpen = null, padLock = 0, sheetLock = 0, droN = 6;
+const openSheet = (name) => {
+  sheetOpen = name; sheetLock = Date.now() + 350;
+  each(".pane", (p) => { const on = p.dataset.pane === name; p.classList.toggle("hidden", !on); if (on) $("sheetTitle").textContent = p.dataset.title; });
+  $("sheet").classList.remove("hidden");
+  if (name === "macros") drawMacros();
+};
+// The pad ignores touches for a moment after a menu closes, so a second tap can't land on it.
+function closeSheet() { if (!sheetOpen) return; sheetOpen = null; $("sheet").classList.add("hidden"); padLock = Date.now() + 350; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+each("[data-sheet]", (b) => b.addEventListener("click", () => openSheet(b.dataset.sheet)));
+// A menu ignores touches for a moment after it opens, so the second tap of a double tap can't
+// press whatever the menu put under the finger (a Go to, or a bigger step).
+["pointerdown", "click"].forEach((ev) => $("sheet").addEventListener(ev, (e) => { if (Date.now() < sheetLock) { e.stopPropagation(); e.preventDefault(); } }, true));
+$("sheetClose").onclick = closeSheet;
+
+// ---------- units, steps and feed: the PC's own, changed from either side ----------
+const U = () => (last && last.ui && last.ui.units) || "mm";
+const toMm = (v) => U() === "in" ? v * 25.4 : v;
+const fmt = (mm) => mm == null ? "—" : (U() === "in" ? (mm / 25.4).toFixed(3) : mm.toFixed(2));
+// The step in use is on the two little buttons in the middle of the pad. A tap on one opens
+// its choices (that step, and the jog speed); a pick is applied and the menu closes. Opening
+// and picking never move the machine, so a finger that lands here instead of on Z- does no harm.
+let stepAxis = "xy", jogNow = false;
+const drawSteps = () => {
+  $("xyV").textContent = String(last.ui.sel.xy); $("zV").textContent = String(last.ui.sel.z);
+  $("xyU").textContent = $("zU").textContent = U();
+};
+const pickStep = (k, v) => {
+  last.ui.sel[k] = v; drawSteps(); closeSheet();
+  req("/api/cmd", { cmd: "jog_sel", args: { [k]: v } }).catch((e) => toast(e.message, true));
+};
+const drawOpts = () => {
+  const ax = stepAxis === "z" ? "Z" : "XY";
+  const key = JSON.stringify([stepAxis, U(), last.ui.presets, last.ui.sel]);
+  if ($("optStep").dataset.key === key) return; $("optStep").dataset.key = key;
+  const fill = (el, k) => {
+    el.innerHTML = "";
+    (last.ui.presets[k === "feed" ? "feeds" : k] || []).forEach((v) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = String(v);
+      if (Math.abs(v - last.ui.sel[k]) < 1e-9) b.className = "on";
+      b.onclick = () => pickStep(k, v);
+      el.appendChild(b);
+    });
+  };
+  fill($("optStep"), stepAxis); fill($("optFeed"), "feed");
+  $("sheetTitle").textContent = ax + " step";
+  $("stepLbl").textContent = ax + " step, " + U();
+  $("feedLbl").textContent = "Jog speed, " + U() + "/min";
+};
+const setStopping = () => each(".stepb", (b) => b.classList.toggle("stopping", jogNow || !!(held && held.started)));
+
+// ---------- jog pad: tap = one step, still pressed after 280 ms = held jog ----------
+// While held the phone beats every 60 ms; RouterCraft stops the jog if 200 ms pass without a beat
+// (Wi-Fi drop, phone locked, browser closed), so a lost link never leaves the machine moving.
+let seqN = Date.now(), held = null;
+const releaseHeld = () => {
+  const h = held; held = null; if (!h) return;
+  clearTimeout(h.timer); clearInterval(h.beat); h.btn.classList.remove("held"); setStopping();
+  if (h.started) cmd("jog_stop", { seq: h.seq }); else h.tap();
+};
+each("[data-j]", (b) => {
+  const d = b.dataset.j.split(",").map(Number);
+  const feed = () => toMm(last.ui.sel.feed);
+  const tap = () => {
+    const xy = toMm(last.ui.sel.xy), z = toMm(last.ui.sel.z);
+    cmd("jog", { x: d[0] * xy || undefined, y: d[1] * xy || undefined, z: d[2] * z || undefined, feed: feed() });
+  };
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (b.disabled || !last || sheetOpen || Date.now() < padLock) return; releaseHeld();
+    try { b.setPointerCapture(e.pointerId); } catch (e2) {}
+    const h = { btn: b, seq: ++seqN, started: false, tap, beat: null, timer: null }; held = h;
+    // Same limits as the PC: Z alone at most 1000 mm/min down, 2000 up.
+    const f = d[2] && !d[0] && !d[1] ? Math.min(feed(), d[2] < 0 ? 1000 : 2000) : feed();
+    h.timer = setTimeout(() => {
+      if (held !== h) return; h.started = true; b.classList.add("held"); setStopping();
+      req("/api/cmd", { cmd: "jog_hold", args: { x: d[0] || undefined, y: d[1] || undefined, z: d[2] || undefined, feed: f, seq: h.seq } })
+        .then(() => { if (held === h) startBeat(); })
+        .catch((e) => { toast(e.message, true); if (held === h) { held = null; b.classList.remove("held"); } });
+    }, 280);
+    const beat = () => {
+      if (held !== h) return;
+      req("/api/cmd", { cmd: "jog_alive", args: { seq: h.seq } }).catch(() => { if (held === h) { held = null; clearInterval(h.beat); b.classList.remove("held"); } });
+    };
+    const startBeat = () => { beat(); h.beat = setInterval(beat, 60); };
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => b.addEventListener(ev, () => { if (held && held.btn === b) releaseHeld(); }));
+});
+["blur", "pagehide"].forEach((ev) => window.addEventListener(ev, () => { if (held) { held.started = true; releaseHeld(); } }));
+document.addEventListener("visibilitychange", () => { if (document.hidden && held) { held.started = true; releaseHeld(); } });
+each(".stepb", (b) => b.addEventListener("click", () => {
+  if (b.disabled || !last || sheetOpen || Date.now() < padLock) return;
+  if (b.classList.contains("stopping")) { releaseHeld(); cmd("jog_stop", {}, "Jog stopped"); return; }
+  stepAxis = b.id === "zStep" ? "z" : "xy"; $("optStep").dataset.key = "";
+  openSheet("step"); drawOpts();
+}));
+
+// ---------- hold buttons (zero, probe, macros): fire when the bar fills ----------
+const holdBtn = (b, fire) => {
+  let t = 0, fired = 0;
+  const end = () => { clearTimeout(t); b.classList.remove("filling"); };
+  b.addEventListener("contextmenu", (e) => e.preventDefault());
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (b.disabled) return;
+    try { b.setPointerCapture(e.pointerId); } catch (e2) {}
+    b.classList.add("filling");
+    const ms = parseFloat(getComputedStyle(b).getPropertyValue("--hold")) * 1000 || 700;
+    t = setTimeout(() => { end(); fired = Date.now(); buzz(30); fire(); }, ms);
+  });
+  b.addEventListener("click", () => { if (!b.disabled && Date.now() - fired > 1500) toast("Hold the button until the bar fills."); });
+  ["pointerup", "pointercancel", "lostpointercapture", "pointerleave"].forEach((ev) => b.addEventListener(ev, end));
+};
+// A menu closes once its action has started, so the page (and its numbers) is back in view.
+const act = (c, args, done) => cmd(c, args, done).then((ok) => { if (ok) closeSheet(); return ok; });
+each("[data-zero]", (b) => holdBtn(b, () => act("zero", { axes: b.dataset.zero }, "Zero " + b.dataset.zero.split("").join(" and ") + " set")));
+// Probe Z right by X0 Y0 with "flat on top": RouterCraft asks once more (the plate may be hooked on
+// the corner). Holding the same button again within 20 s answers "yes, flat".
+let sureFlat = 0;
+each("[data-do]", (b) => holdBtn(b, () => {
+  const a = {}; if (b.dataset.mode) a.mode = b.dataset.mode;
+  if (b.dataset.sits) { a.sits = b.dataset.sits; if (a.sits === "flat" && Date.now() < sureFlat) a.sure = true; }
+  req("/api/cmd", { cmd: b.dataset.do, args: a }).then(() => { sureFlat = 0; $("probeNote").textContent = ""; toast(b.querySelector("b").textContent.replace(/^.*Hold:?\s*/, "") + " started"); closeSheet(); })
+    .catch((e) => {
+      buzz([40, 60, 40]);
+      if (/^Near X0 Y0/.test(e.message)) { sureFlat = Date.now() + 20000; $("probeNote").textContent = e.message; } else toast(e.message, true);
+    });
+}));
+each("[data-go]", (b) => b.addEventListener("click", () => act(b.dataset.go, {}, (b.querySelector("b") || b).textContent.replace(/^\d\.\s*/, "") + "…")));
+each("[data-pt]", (b) => b.addEventListener("click", () => act("goto_point", { id: b.dataset.pt }, "Going to " + b.textContent.toLowerCase())));
+$("gxy").onclick = () => {
+  const x = parseFloat($("gx").value), y = parseFloat($("gy").value);
+  if (!isFinite(x) || !isFinite(y)) { toast("Type X and Y first.", true); return; }
+  act("goto_xy", { x: toMm(x), y: toMm(y) }, "Going to X" + x + " Y" + y);
+};
+
+$("stop").onclick = () => { releaseHeld(); buzz(60); cmd("job_stop"); };
+$("pause").onclick = () => cmd("job_pause");
+each("[data-resume]", (b) => { b.onclick = () => cmd("job_resume"); });
+$("pairBtn").onclick = async () => {
+  try { const r = await req("/api/pair", { code: $("code").value.trim() }); token = r.token; try { localStorage.setItem("gantryToken", token); } catch (e) {} $("perr").textContent = ""; show(); }
+  catch (e) { $("perr").textContent = e.message; }
+};
+
+// ---------- lists that come from the PC ----------
+const listKey = {};
+const drawList = (id, items, make, key) => {
+  if (listKey[id] === key) return false; listKey[id] = key;
+  const el = $(id); el.innerHTML = "";
+  items.forEach((it) => el.appendChild(make(it)));
+  return true;
+};
+const macroBtn = (name) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "hold big"; b.dataset.idle = "1";
+  b.innerHTML = '<span class="fill"></span><b></b>'; b.querySelector("b").textContent = name;
+  holdBtn(b, () => act("macro", { name }, name + " started")); return b;
+};
+const spotBtn = (s) => {
+  const b = document.createElement("button"); b.type = "button"; b.dataset.idle = "1"; b.textContent = s.name || ("Spot " + (s.i + 1));
+  b.onclick = () => act("goto_spot", { i: s.i }, "Going to " + b.textContent); return b;
+};
+// Macros a page at a time: as many rows as fit the sheet, then Previous / Next.
+let macroPage = 0;
+const drawMacros = () => {
+  const all = (last && last.macros) || [];
+  const room = $("sheet").clientHeight - 52;                       // below the sheet's title row
+  const rows = (h) => Math.max(1, Math.floor((h + 6) / 66));        // 60 px buttons, 6 px gap
+  const cols = getComputedStyle($("macros")).gridTemplateColumns.split(" ").length || 2;   // 4 with the phone on its side
+  let per = rows(room) * cols;
+  const paged = all.length > per;
+  if (paged) per = rows(room - 60) * cols;
+  const pages = Math.max(1, Math.ceil(all.length / per));
+  macroPage = Math.min(macroPage, pages - 1);
+  const items = all.slice(macroPage * per, macroPage * per + per);
+  if (drawList("macros", items, macroBtn, JSON.stringify([items, per]))) setIdle();
+  if (!all.length) { $("macros").innerHTML = '<div class="note" style="grid-column:1/-1;text-align:center;padding:14px">No macros on the PC yet.</div>'; listKey.macros = ""; }
+  $("pager").classList.toggle("hidden", !paged);
+  $("pgTxt").textContent = (macroPage + 1) + " / " + pages;
+  $("pgPrev").disabled = macroPage === 0; $("pgNext").disabled = macroPage >= pages - 1;
+};
+$("pgPrev").onclick = () => { macroPage = Math.max(0, macroPage - 1); drawMacros(); };
+$("pgNext").onclick = () => { macroPage++; drawMacros(); };
+window.addEventListener("resize", () => { if (sheetOpen === "macros") drawMacros(); });
+
+const dur = (ms) => { const s = Math.round(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + "h " : "") + Math.floor((s % 3600) / 60) + "m " + (s % 60) + "s"; };
+const ACTIVE = ["running", "paused", "hold", "tool_change", "error_paused"];
+let free = false;
+const setIdle = () => each("[data-idle]", (b) => { b.disabled = !free; });
+const render = (s) => {
+  last = s;
+  const st = s.status || {}, job = s.job || {}, ui = s.ui;
+  const name = s.connected ? (st.state || "?").split(":")[0] : "Not connected";
+  const active = ACTIVE.includes(job.state);
+  const idle = s.connected && name === "Idle";
+  const tc = idle && (!active || job.state === "tool_change");
+  free = idle && !active;
+  // Only what this machine has.
+  const has = { bitzero: s.plate === "bitzero", plate: s.plate !== "none", bitsetter: s.bitsetter, home: s.canHome };
+  each("[data-has]", (el) => el.classList.toggle("hidden", !has[el.dataset.has]));
+  $("probeZ").classList.toggle("one", !has.bitzero);
+  $("probeBtn").classList.toggle("hidden", !has.plate && !has.bitsetter);
+  $("quick").classList.toggle("three", !has.plate && !has.bitsetter);
+  const chk = has.plate ? s.check : null, plateOk = !chk || (chk.seen && !chk.closed);
+  $("plateNote").textContent = !chk ? "" : chk.closed ? "RouterCraft sees the plate. Now take it off the bit."
+    : chk.seen ? "The probe works. Put the plate in place."
+    : "First hold the plate to the bit for a second, so RouterCraft can see that the probe works. Nothing happens? Look at the clip and the wire, or turn this check off in Settings on the computer.";
+  $("plateNote").classList.toggle("good", plateOk);
+  $("foot").className = "stat " + (!s.connected ? "" : name === "Alarm" ? "fault" : name === "Idle" ? "ready" : name === "Hold" || name === "Door" ? "warn" : "moving");
+  $("status").textContent = job.state === "tool_change" ? "Bit change" : name === "Idle" && !s.homed && s.canHome ? "Not homed" : name === "Home" ? "Homing" : name;
+  $("unit").textContent = U();
+  $("gx").placeholder = "X " + U(); $("gy").placeholder = "Y " + U();
+  $("stop").classList.toggle("live", job.state === "running" || name === "Run" || name === "Jog" || name === "Home");
+  const w = st.wpos || []; let dn = 6; [0, 1, 2].forEach((i) => { const t = fmt(w[i]); $("d" + i).textContent = t; dn = Math.max(dn, t.length); });
+  if (dn !== droN) { droN = dn; $("d0").closest(".dro").style.setProperty("--n", dn); }
+  $("sheetPos").textContent = sheetOpen === "help" ? "" : "X" + fmt(w[0]) + " Y" + fmt(w[1]) + " Z" + fmt(w[2]);
+  jogNow = s.connected && name === "Jog";
+  drawSteps(); setStopping(); if (sheetOpen === "step") drawOpts();
+
+  // What the page shows: the jog page, or the job while it cuts (jogging is off then).
+  const cutting = active && job.state !== "tool_change";
+  const onHold = !active && (name === "Hold" || name === "Door");
+  each("#quick,#pad", (el) => el.classList.toggle("hidden", cutting));
+  $("cut").classList.toggle("hidden", !cutting);
+  const strip = job.state === "tool_change" || onHold;
+  $("jobStrip").classList.toggle("hidden", !strip); $("main").classList.toggle("strip", strip);
+  $("stripTxt").textContent = onHold ? (name === "Door" ? "Door open" : "On hold") : (job.message || "Bit change");
+  if (cutting && sheetOpen && sheetOpen !== "help") closeSheet();
+  const pct = job.total ? 100 * job.acked / job.total : 0;
+  $("jobName").textContent = job.name || "Job";
+  $("bar").style.width = pct + "%";
+  $("jobPct").textContent = pct.toFixed(pct < 10 ? 1 : 0) + "%";
+  $("jobLeft").textContent = job.remaining_ms != null && job.state === "running" ? dur(job.remaining_ms) + " left" : (job.state || "").replace("_", " ");
+  // The PC's pause note ends with how to jog from the PC; jogging from the phone is off here.
+  $("jobInfo").textContent = (job.message || "").split(" To move the machine first")[0];
+  $("zeroBtn").classList.toggle("hidden", cutting);
+  $("pause").disabled = job.state !== "running";
+  each("[data-resume]", (b) => { b.disabled = !(onHold || (active && job.state !== "running")); });
+
+  // What each button may do right now (RouterCraft checks again before anything moves).
+  each("[data-j],.stepb", (b) => { b.disabled = !s.connected || cutting; });
+  each("[data-zero]", (b) => { b.disabled = !free || (b.dataset.zero !== "Z" && !!s.blocked); });
+  each("[data-go],[data-pt],#gxy", (b) => { b.disabled = !(b.dataset.go === "goto_front" ? tc : free); });
+  each("[data-do]", (b) => { b.disabled = !tc || (b.dataset.do !== "measure_bit" && !plateOk) || (b.dataset.do === "probe_xyz" && !!s.blocked); });
+  // A menu with nothing to press in it stays shut.
+  each("[data-sheet]", (b) => { const n = b.dataset.sheet; b.disabled = n === "help" ? false : n === "probe" ? !tc : !free; });
+  const pts = (s.points || []).map((p) => p.id);
+  each("[data-pt]", (b) => { if (!pts.includes(b.dataset.pt)) b.disabled = true; });
+  $("noStock").classList.toggle("hidden", pts.length > 0);
+  const sh = s.shift;
+  $("zeroNote").textContent = s.blocked ? (has.bitzero ? "Zero X/Y and Probe XYZ are off: " : "Zero X/Y is off: ") + s.blocked : sh ? "Zeroing on the " + sh.corner.replace("-", " ") + " corner sets X" + fmt(sh.x) + " Y" + fmt(sh.y) + " there." : "";
+  $("zeroNote").className = "note" + (s.blocked ? " bad" : "");
+  if (Date.now() > sureFlat && sureFlat) { sureFlat = 0; $("probeNote").textContent = ""; }
+  const spots = (ui && ui.spots) || [];
+  drawList("spots", spots, spotBtn, JSON.stringify(spots));
+  each("#spots,#spotsLbl", (el) => el.classList.toggle("hidden", !spots.length || !has.home));
+  if (sheetOpen === "macros") drawMacros();
+  setIdle();
+};
+const tick = async () => {
+  if (token) {
+    try { render(await req("/api/state")); fails = 0; }
+    catch (e) { if (++fails > 1) { $("foot").className = "stat fault"; $("status").textContent = "No link to RouterCraft"; } }
+  }
+  setTimeout(tick, 400);
+};
+show(); tick();
+// Opened from the QR code in RouterCraft: the pairing code is in the address, so pair straight away.
+(() => {
+  const c = new URLSearchParams(location.search).get("code");
+  if (!c) return;
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  if (token) return;
+  $("code").value = c;
+  $("pairBtn").click();
+})();
+</script>
+</body>
+</html>

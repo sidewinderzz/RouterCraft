@@ -1,0 +1,25 @@
+[Unit]
+Description=RouterCraft machine server (web UI on 8095, phone pendant on 8096)
+After=network.target
+ConditionPathExists=/opt/routercraft/bin/routercraft-server
+
+[Service]
+User=routercraft
+Group=routercraft
+SupplementaryGroups=dialout
+WorkingDirectory=/var/lib/routercraft
+ExecStart=/opt/routercraft/bin/routercraft-server --port 8095 --data /var/lib/routercraft --ui /opt/routercraft/ui --pendant --auth /etc/routercraft/auth.json
+Restart=always
+RestartSec=3
+# It needs its own folder, the USB port and the network, nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/routercraft
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

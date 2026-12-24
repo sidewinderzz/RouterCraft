@@ -1,0 +1,26 @@
+{
+ "changed": 12,
+ "arcs": 2,
+ "units": "mm",
+ "before": {
+  "minX": 1,
+  "maxX": 50,
+  "minY": 1,
+  "maxY": 30
+ },
+ "after": {
+  "minX": 0.7702359099160463,
+  "maxX": 44.7491462203351,
+  "minY": 1.186059291551565,
+  "maxY": 37.66089565472454
+ },
+ "warnings": [
+  "Line 26 is an arc in the G18 plane. Arcs that stand up off the table cannot be rotated this way; the output will not match.",
+  "Line 29 changes a work offset (G92). It was left alone; check it by hand.",
+  "Line 30 changes a work offset (G10). It was left alone; check it by hand.",
+  "Line 31 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "Line 32 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "3 moves use incremental mode (G91). They were rotated too, but they are not in the preview; check the result in the 3D view."
+ ],
+ "angle": 12
+}

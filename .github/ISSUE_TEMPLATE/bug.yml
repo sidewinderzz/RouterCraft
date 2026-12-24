@@ -1,0 +1,38 @@
+name: Something goes wrong
+description: RouterCraft does the wrong thing, says something that isn't true, or stops working.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the machine moved in a way you didn't ask for, write that first, and don't run that job again.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you do, what did RouterCraft or the machine do, and what should it have done? Copy messages word for word.
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How to make it happen again
+      description: Step by step. If it also happens with the SIMULATOR (under Connect), say so, that helps a lot.
+      placeholder: |
+        1. Open the file ...
+        2. Press ...
+  - type: textarea
+    id: about
+    attributes:
+      label: Version and machine
+      description: In RouterCraft, open Help, About RouterCraft, press Copy, and paste it here. Add which router it is, if you like.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files
+      description: >
+        Drop files or pictures here. GitHub takes .txt and .zip, so zip a job or a drawing first. When the
+        machine stopped answering or did something odd, add serial-trace.log (Settings, App, Open folder).
+        These files show what you cut. Everybody can read them here.

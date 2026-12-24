@@ -1,0 +1,25 @@
+{
+ "changed": 6,
+ "arcs": 0,
+ "units": "mm",
+ "before": {
+  "minX": null,
+  "maxX": null,
+  "minY": null,
+  "maxY": null
+ },
+ "after": {
+  "minX": null,
+  "maxX": null,
+  "minY": null,
+  "maxY": null
+ },
+ "warnings": [
+  "Line 16 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "Line 20 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "Line 28 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "Line 32 is a probing or canned move with X/Y. It was rotated like a normal move.",
+  "6 moves use incremental mode (G91). They were rotated too, but they are not in the preview; check the result in the 3D view."
+ ],
+ "angle": 3
+}

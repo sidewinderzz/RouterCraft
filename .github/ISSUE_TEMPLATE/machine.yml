@@ -1,0 +1,40 @@
+name: Machine report
+description: You tried RouterCraft on a machine. Whether it works or not, this helps the next person with one.
+labels: [machine]
+body:
+  - type: input
+    id: machine
+    attributes:
+      label: Machine
+      placeholder: "Shapeoko 4 XXL, X-Carve, homemade, ..."
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: Version and controller
+      description: Connect the machine, open Help, About RouterCraft, press Copy, and paste it here.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How far did you get?
+      options:
+        - It cut a real job
+        - Homing, jogging and zeroing work, no job yet
+        - It connects, but something doesn't work
+        - It doesn't connect
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Controller settings
+      description: Type $$ in the console line at the bottom of the Machine page, and paste the answer. It tells travel, homing and speeds.
+      render: text
+  - type: textarea
+    id: rest
+    attributes:
+      label: What worked, what didn't
+      description: Homing, jogging, touch plate, bit measuring, Pause and Stop, a job. Also what you had to change under Settings, Machine.

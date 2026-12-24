@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RouterCraft",
+  "identifier": "com.sidewinderzz.routercraft",
+  "build": {
+    "frontendDist": "../ui/dist",
+    "devUrl": "http://localhost:5173"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "RouterCraft",
+        "width": 1600,
+        "height": 1000,
+        "minWidth": 1200,
+        "minHeight": 700,
+        "maximized": true,
+        "dragDropEnabled": true,
+        "decorations": true,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; frame-src blob:; connect-src 'self' ipc: http://ipc.localhost ws: wss:; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "deb"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "category": "Utility",
+    "copyright": "Copyright 2026 the RouterCraft authors. GNU GPL, version 3 or later.",
+    "shortDescription": "CNC control and CAM for GRBL routers",
+    "longDescription": "RouterCraft draws or imports a design, makes the toolpaths, shows the cut in 3D, and runs a GRBL router over USB. It works offline, without an account.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": ["curl", "xdg-utils"]
+      }
+    }
+  }
+}

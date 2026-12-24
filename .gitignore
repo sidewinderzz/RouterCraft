@@ -1,0 +1,15 @@
+target/
+node_modules/
+ui/dist/
+src-tauri/gen/
+dev-data/
+__pycache__/
+*.pyc
+# Made by tools/licenses.py and pi/bundle.sh
+THIRD-PARTY-LICENSES.txt
+routercraft-raspberry-pi-*.tar.gz
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

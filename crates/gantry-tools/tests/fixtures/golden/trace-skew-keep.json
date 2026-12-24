@@ -1,0 +1,14 @@
+{
+ "warnings": [
+  "Removed probing moves (G38). Probe before running the trace, not during it.",
+  "Relative Z moves (G91) before the height is known. The trace keeps the tool at the hover height for those."
+ ],
+ "units": "mm",
+ "stats": {
+  "zRaised": 0,
+  "linesDropped": 20,
+  "spindleRemoved": 0,
+  "toolChangesRemoved": 0,
+  "dwellsRemoved": 5
+ }
+}

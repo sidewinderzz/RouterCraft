@@ -1,0 +1,16 @@
+[Unit]
+Description=RouterCraft Pi setup page and Wi-Fi fallback hotspot
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /opt/routercraft/pi/portal.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

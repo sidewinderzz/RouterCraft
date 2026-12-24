@@ -1,0 +1,22 @@
+[package]
+name = "gantry-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+serialport = { version = "4", default-features = false }
+gantry-tools = { path = "../gantry-tools" }
+gantry-cam = { path = "../gantry-cam" }
+base64 = "0.22"
+tiny_http = "0.12"
+miniz_oxide = "0.9"
+getrandom = "0.2"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+
+[target.'cfg(windows)'.dependencies]
+# Same version the serialport crate uses, for opening the COM port with DTR already raised.
+windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_Devices_Communication"] }

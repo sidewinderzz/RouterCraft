@@ -1,0 +1,10 @@
+{
+  "mainBinaryName": "routercraft",
+  "bundle": {
+    "homepage": "https://github.com/sidewinderzz/RouterCraft",
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+{
+ "error": "This file uses incremental mode (G91). The tool only handles absolute (G90) files, so nothing was changed."
+}

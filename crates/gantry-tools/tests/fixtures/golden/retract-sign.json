@@ -1,0 +1,13 @@
+{
+ "stats": {
+  "retracts": 198,
+  "plunges": 198,
+  "keptHigh": 1,
+  "oldAir": 6.40875111111112,
+  "newAir": 0.8560475000000038
+ },
+ "warnings": [],
+ "orig": 0.3,
+ "stockTop": 0,
+ "units": "in"
+}

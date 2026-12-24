@@ -1,0 +1,84 @@
+# Runs for every change that is pushed to main or proposed in a pull request, and before a release.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  core:
+    name: Machine, toolpaths and server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: core-${{ hashFiles('Cargo.lock') }}
+          restore-keys: core-
+      # The end-to-end tests drive the simulated controller in real time, so this takes some minutes.
+      - run: cargo test --workspace --locked
+
+  screen:
+    name: Screen, Raspberry Pi page, licenses
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - run: npm ci
+        working-directory: ui
+      - run: npm test
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+      - run: python3 -m unittest discover pi
+      - run: python3 tools/version.py
+      # Stops when a new package comes in under a license that has not been looked at.
+      - run: python3 tools/licenses.py --list
+
+  windows:
+    name: Windows program
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+            src-tauri/target
+          key: windows-${{ hashFiles('Cargo.lock', 'src-tauri/Cargo.lock') }}
+          restore-keys: windows-
+      # The desktop program has the screen built in.
+      - run: npm ci && npm run build
+        working-directory: ui
+      - run: cargo test --workspace --lib --locked
+      - run: cargo test --locked
+        working-directory: src-tauri

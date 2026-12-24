@@ -1,0 +1,16 @@
+[package]
+name = "gantry-tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure G-code code for RouterCraft: analyzer, trace, retract tuner, stock rotate, screw hits, probing, heightmap, Rhai plug-ins"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+regex = "1"
+delaunator = "1"
+cavalier_contours = "0.9"
+rhai = { version = "1.27", features = ["sync", "serde"] }
+
+[dev-dependencies]

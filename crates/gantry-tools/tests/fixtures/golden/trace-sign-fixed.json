@@ -1,0 +1,13 @@
+{
+ "warnings": [
+  "Tool changes (M6) were removed. The trace runs every toolpath with whatever bit is in the spindle."
+ ],
+ "units": "in",
+ "stats": {
+  "zRaised": 1075,
+  "linesDropped": 398,
+  "spindleRemoved": 1,
+  "toolChangesRemoved": 1,
+  "dwellsRemoved": 0
+ }
+}

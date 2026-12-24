@@ -1,0 +1,16 @@
+name: Idea
+description: Something RouterCraft should be able to do, or do better.
+labels: [idea]
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What are you trying to do?
+      description: Tell about the work rather than the button. How do you do it now?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Is there a program that does this well? Name it, and say what is good about it.
