@@ -84,20 +84,19 @@ say so if you couldn't try something.
    python3 tools/version.py 0.2.0
    ```
 
-2. Commit that to `main`, and push a tag with the same number:
+2. Put that on `main`. Then open **Actions** on GitHub, pick **Release** and press **Run workflow**. GitHub
+   runs the tests, builds the installers and puts them on a draft under **Releases**, which nobody else sees.
 
-   ```
-   git tag v0.2.0
-   git push origin main v0.2.0
-   ```
+3. Try the one for your computer at a machine, then press **Publish release** on the draft. That sets the tag
+   `v0.2.0` too, and from then on every RouterCraft offers the version within a day. Leave the files as they are:
+   RouterCraft finds the right one by the end of its name, and compares it with `SHA256SUMS.txt`.
 
-3. GitHub runs the tests, builds the installers and puts them on a draft under **Releases**. Try the one for
-   your computer at a machine, then press **Publish release**. From then on every RouterCraft offers it within a
-   day. Leave the files as they are: RouterCraft finds the right one by the end of its name, and compares it with
-   `SHA256SUMS.txt`.
+Is something wrong with the draft? Correct it on `main` and press **Run workflow** again. The new draft takes
+the place of the old one.
 
-To try the installers without a release, start the **Release** workflow by hand on the **Actions** page. The
-files are at the bottom of its page when it is done.
+GitHub builds the installers for every change on `main` too, so that a release can't fail on the day. To try
+one, open **Actions**, **Installers** and a run: the files are at the bottom of its page. **Run workflow** there
+builds them for another branch.
 
 ## License
 
