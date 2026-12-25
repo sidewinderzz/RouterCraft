@@ -127,7 +127,11 @@ async function askForUpdate() {
 async function aHand() {
   const child = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(import.meta.dirname, "hand.ps1"), NAME.toLowerCase()], { stdio: ["pipe", "pipe", "inherit"] });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-  const answer = async () => JSON.parse((await lines.next()).value);
+  const answer = async () => {
+    const { value } = await lines.next();
+    assert(value, "hand.ps1 has stopped");
+    return JSON.parse(value);
+  };
   assert((await answer()).touch, "This Windows takes no finger");
   return async (...order) => {
     child.stdin.write(`${order.join(" ")}\n`);

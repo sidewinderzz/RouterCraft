@@ -5,7 +5,7 @@
 #   powershell -File tools/hand.ps1 PROGRAM
 param([string]$Program)
 $ErrorActionPreference = "Stop"
-Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
+Add-Type -ReferencedAssemblies System.Core, System.Drawing -TypeDefinition @'
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -18,7 +18,8 @@ using System.Threading;
 public static class Hand {
     struct Spot { public int x, y; }
     struct Box { public int left, top, right, bottom; }
-    // POINTER_INFO and POINTER_TOUCH_INFO
+    // POINTER_INFO and POINTER_TOUCH_INFO. Most of it stays empty.
+#pragma warning disable 0649
     struct Pointer {
         public int kind; public uint id, frame, flags; public IntPtr device, window;
         public Spot at, fineAt, rawAt, rawFineAt;
@@ -27,6 +28,7 @@ public static class Hand {
     struct Finger {
         public Pointer pointer; public uint flags, mask; public Box contact, rawContact; public uint orientation, pressure;
     }
+#pragma warning restore 0649
 
     [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr how);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
