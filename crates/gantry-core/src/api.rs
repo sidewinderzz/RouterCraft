@@ -1241,9 +1241,8 @@ impl Api {
                             // Let a status report bring the new work offset in before noting it.
                             std::thread::sleep(std::time::Duration::from_millis(600));
                             // The last saved measurement, to say how this bit compares.
-                            let prev = fs::read_to_string(&path)
-                                .ok()
-                                .and_then(|t| serde_json::from_str::<gantry_tools::probe::BitSetterState>(&t).ok())
+                            let prev = files::load_json(&path)
+                                .and_then(|v| serde_json::from_value::<gantry_tools::probe::BitSetterState>(v).ok())
                                 .and_then(|p| p.reference_mz);
                             let mut st = gantry_tools::probe::BitSetterState::default();
                             st.record(pos[2], tool);

@@ -137,7 +137,7 @@ pub struct Recover {
 
 impl SavedPos {
     fn load(path: &Path) -> Option<SavedPos> {
-        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+        serde_json::from_str(&crate::files::read_text(path).ok()?).ok()
     }
     fn save(&self, path: &Path) {
         let (path, text) = (path.to_path_buf(), serde_json::to_string(self).unwrap_or_default());

@@ -170,7 +170,7 @@ fn append_log(dir: &Path, entry: &Value) {
 }
 
 fn read_log(dir: &Path) -> Vec<Value> {
-    fs::read_to_string(dir.join("joblog.jsonl"))
+    files::read_text(&dir.join("joblog.jsonl"))
         .map(|s| s.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect())
         .unwrap_or_default()
 }
@@ -498,7 +498,7 @@ fn suggest_line(an: &Analysis, line: usize, wpos: Option<[f64; 3]>) -> usize {
 fn unfinished(api: &Api) -> Option<(Value, String)> {
     files::settle();
     let r = api.read_data("resume.json")?;
-    let text = fs::read_to_string(api.data_dir().join("resume-job.nc")).ok()?;
+    let text = files::read_text(&api.data_dir().join("resume-job.nc")).ok()?;
     let same = r.get("bytes").and_then(Value::as_u64).is_none_or(|n| n == text.len() as u64);
     same.then_some((r, text))
 }

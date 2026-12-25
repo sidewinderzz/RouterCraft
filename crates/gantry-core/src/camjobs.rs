@@ -80,7 +80,7 @@ pub fn list(api: &Api) -> Value {
             continue;
         }
         let modified = e.metadata().and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
-        let v: Value = fs::read_to_string(&p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
+        let v: Value = files::read_text(&p).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
         let count = |k: &str| v.get(k).and_then(Value::as_array).map(Vec::len).unwrap_or(0);
         out.push(json!({
             "file": p.file_name().unwrap().to_string_lossy(),

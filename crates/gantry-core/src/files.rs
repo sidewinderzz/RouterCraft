@@ -6,7 +6,7 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{mpsc, OnceLock};
+use std::sync::{mpsc, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
 static SEQ: AtomicU64 = AtomicU64::new(1);
@@ -32,6 +32,22 @@ fn held(e: &io::Error) -> bool {
     cfg!(windows) && matches!(e.raw_os_error(), Some(5 | 32 | 33))
 }
 
+/// Do it, and for two seconds do it again while another program holds the file.
+fn patient<T>(mut act: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+    let t = Instant::now();
+    loop {
+        match act() {
+            Err(e) if held(&e) && t.elapsed() < Duration::from_secs(2) => std::thread::sleep(Duration::from_millis(20)),
+            r => return r,
+        }
+    }
+}
+
+/// Windows can refuse to open a file in the very moment a new one takes its place. So none of
+/// RouterCraft's threads reads while another one is at that: settings that can't be read would count as
+/// settings that aren't there.
+static SWAP: RwLock<()> = RwLock::new(());
+
 fn write(path: &Path, bytes: &[u8], how: How) -> io::Result<()> {
     let tmp = beside(path, &format!("{}-{}.tmp", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
     let mut open = fs::OpenOptions::new();
@@ -51,13 +67,10 @@ fn write(path: &Path, bytes: &[u8], how: How) -> io::Result<()> {
             f.sync_all()?;
         }
         drop(f);
-        let t = Instant::now();
-        loop {
-            match fs::rename(&tmp, path) {
-                Err(e) if held(&e) && t.elapsed() < Duration::from_secs(2) => std::thread::sleep(Duration::from_millis(20)),
-                r => return r,
-            }
-        }
+        patient(|| {
+            let _alone = cfg!(windows).then(|| SWAP.write().unwrap_or_else(|e| e.into_inner()));
+            fs::rename(&tmp, path)
+        })
     })();
     if done.is_err() {
         let _ = fs::remove_file(&tmp);
@@ -78,6 +91,20 @@ pub fn save_fast(path: &Path, bytes: impl AsRef<[u8]>) -> io::Result<()> {
 /// `save`, readable only by the user RouterCraft runs as (keys, login tokens).
 pub fn save_private(path: &Path, bytes: impl AsRef<[u8]>) -> io::Result<()> {
     write(path, bytes.as_ref(), How::Private)
+}
+
+/// Read a file that was written here. Like `write`, it waits for another program that holds the
+/// file for a moment, so not for the machine's thread.
+pub fn read(path: &Path) -> io::Result<Vec<u8>> {
+    patient(|| {
+        let _with_others = cfg!(windows).then(|| SWAP.read().unwrap_or_else(|e| e.into_inner()));
+        fs::read(path)
+    })
+}
+
+/// `read`, for text.
+pub fn read_text(path: &Path) -> io::Result<String> {
+    String::from_utf8(read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
 type Work = Box<dyn FnOnce() + Send>;
@@ -114,14 +141,14 @@ pub fn settle() {
 }
 
 fn good(path: &Path) -> Option<Value> {
-    serde_json::from_slice(&fs::read(path).ok()?).ok()
+    serde_json::from_slice(&read(path).ok()?).ok()
 }
 
 /// Save JSON and keep what was there before as `<file>.bak`. Nothing is written when nothing
 /// changed.
 pub fn save_json(path: &Path, v: &Value) -> io::Result<()> {
     let text = serde_json::to_string_pretty(v)?;
-    match fs::read(path) {
+    match read(path) {
         Ok(old) if old == text.as_bytes() => return Ok(()),
         Ok(old) if serde_json::from_slice::<Value>(&old).is_ok() => {
             let _ = save(&beside(path, "bak"), old);
@@ -133,10 +160,10 @@ pub fn save_json(path: &Path, v: &Value) -> io::Result<()> {
 
 /// Read a JSON file. A damaged one is read from its backup instead.
 pub fn load_json(path: &Path) -> Option<Value> {
-    if !path.exists() {
-        return None; // deleted on purpose: start over, not from the backup
+    match read(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => None, // deleted on purpose: start over, not from the backup
+        r => r.ok().and_then(|t| serde_json::from_slice(&t).ok()).or_else(|| good(&beside(path, "bak"))),
     }
-    good(path).or_else(|| good(&beside(path, "bak")))
 }
 
 /// At start-up: put damaged JSON files back from their backups (the damaged one is kept as
@@ -269,7 +296,8 @@ mod tests {
                 s.spawn(move || {
                     for n in 0..20 {
                         save(p, json!({ "t": t, "n": n, "pad": "x".repeat(2000 * (t + 1)) }).to_string()).unwrap();
-                        assert!(good(p).is_some());
+                        let whole = read(p).map(|t| serde_json::from_slice::<Value>(&t).is_ok());
+                        assert!(matches!(whole, Ok(true)), "{whole:?}");
                     }
                 });
             }
@@ -321,6 +349,32 @@ mod tests {
         assert!(held(&e), "{e:?}");
         drop(hand);
         assert_eq!(fs::read_dir(&d).unwrap().count(), 2, "no temporary files left");
+        fs::remove_dir_all(d).unwrap();
+    }
+
+    /// Settings a scanner has open at start-up are neither missing nor damaged.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_another_program_holds_for_a_moment_is_still_read() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = dir("held-read");
+        let p = d.join("prefs.json");
+        save_json(&p, &json!({ "guard": true })).unwrap();
+        save_json(&p, &json!({ "guard": false })).unwrap();
+        for start in [true, false] {
+            let hand = fs::OpenOptions::new().read(true).share_mode(0).open(&p).unwrap();
+            assert!(held(&fs::read(&p).unwrap_err()), "nobody else can read it now");
+            let t = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(500));
+                drop(hand);
+            });
+            if start {
+                assert_eq!(repair(&d, &["prefs.json"]), Vec::<String>::new());
+            }
+            assert_eq!(load_json(&p), Some(json!({ "guard": false })), "not the backup's");
+            t.join().unwrap();
+        }
+        assert_eq!(fs::read_dir(&d).unwrap().count(), 2, "only the file and its backup");
         fs::remove_dir_all(d).unwrap();
     }
 

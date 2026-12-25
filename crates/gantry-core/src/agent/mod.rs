@@ -241,7 +241,7 @@ impl Agent {
 }
 
 fn api_key(api: &Api) -> Option<String> {
-    fs::read_to_string(dir(api).join("api-key")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+    crate::files::read_text(&dir(api).join("api-key")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
 fn run_cli(api: &Api, ag: &Agent, exe: &Path, prompt: &str) -> Result<(), String> {
@@ -621,7 +621,7 @@ pub fn call(api: &Api, ag: &Shared, cmd: &str, a: &Value) -> Result<Value, Strin
         let mut st = ag.st.lock().unwrap();
         if !st.loaded {
             st.loaded = true;
-            st.log = fs::read_to_string(dir(api).join("chat.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+            st.log = crate::files::read_text(&dir(api).join("chat.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
         }
     }
     match cmd {

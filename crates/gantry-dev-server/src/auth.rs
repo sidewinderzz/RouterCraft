@@ -102,7 +102,7 @@ impl Auth {
     pub fn new(file: PathBuf, data_dir: &std::path::Path) -> Self {
         let sessions_file = data_dir.join("sessions.json");
         let mut inner = Inner::default();
-        if let Some(v) = std::fs::read_to_string(&sessions_file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+        if let Some(v) = gantry_core::files::read_text(&sessions_file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
             inner.tag = v.get("tag").and_then(Value::as_str).unwrap_or("").to_string();
             inner.tokens = v.get("tokens").and_then(|t| serde_json::from_value(t.clone()).ok()).unwrap_or_default();
         }
@@ -110,7 +110,7 @@ impl Auth {
     }
 
     fn stored_hash(&self) -> Option<String> {
-        let v: Value = serde_json::from_str(&std::fs::read_to_string(&self.file).ok()?).ok()?;
+        let v: Value = serde_json::from_str(&gantry_core::files::read_text(&self.file).ok()?).ok()?;
         v.get("hash").and_then(Value::as_str).filter(|h| h.contains('$')).map(str::to_string)
     }
 

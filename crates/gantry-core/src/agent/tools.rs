@@ -118,7 +118,7 @@ pub fn rules_path(api: &Api) -> PathBuf {
 pub const DEFAULT_RULES: &str = include_str!("shop-rules.md");
 
 pub fn rules(api: &Api) -> String {
-    fs::read_to_string(rules_path(api)).unwrap_or_else(|_| DEFAULT_RULES.to_string())
+    crate::files::read_text(&rules_path(api)).unwrap_or_else(|_| DEFAULT_RULES.to_string())
 }
 
 fn load(api: &Api, file: &str) -> Result<(String, Job), String> {
