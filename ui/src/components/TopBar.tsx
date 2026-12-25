@@ -1,4 +1,3 @@
-import { customChrome, WindowControls } from "./WindowControls";
 import { useCallback, useEffect, useState } from "react";
 import { api, isMock, isTauri, remoteHost, setRemoteHost, transport } from "../api/backend";
 import { RemoteDialog } from "./RemoteServer";
@@ -14,6 +13,7 @@ import { project, useProject } from "../project/store";
 import { PendantButton } from "./PendantButton";
 import { AgentButton } from "./AgentPanel";
 import { JobStrip } from "./JobStrip";
+import { ownTitleBar } from "./WindowFrame";
 
 type Props = { m: MachineHandle; prefs: Prefs; setPrefs: SetPrefs; onSettings: () => void; onKeys: () => void; onOpen: () => void };
 
@@ -73,11 +73,9 @@ export function TopBar({ m, prefs, setPrefs, onSettings, onKeys, onOpen }: Props
   // Hold:1 is still slowing down, Door:1 is a door that is open; the other numbers tell the user nothing.
   const label = conn === "connecting" ? "Connecting" : m.state === "Hold" && sub === 1 ? "Stopping" : m.state === "Door" && sub === 1 ? "Door open" : m.state;
 
-  // Only a frameless window needs the top bar to act as the title bar.
-  const nativeTitleBar = isTauri && !customChrome;
-  const drag = customChrome ? { "data-tauri-drag-region": true } : {};
   // In a browser: which computer this page is driving the machine through, when it isn't this one.
   const from = transport.kind === "tauri" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) ? null : location.hostname;
+  const named = !isTauri || ownTitleBar;
   const { hideLeft, hideRight, consoleOff } = prefs;
   const theme = themeById(prefs.theme);
   const menus = (
@@ -121,13 +119,12 @@ export function TopBar({ m, prefs, setPrefs, onSettings, onKeys, onOpen }: Props
 
   return (
     <>
-    <header className={`topbar${customChrome ? " chrome" : ""}`} {...drag}>
-      {/* The Windows title bar already shows the icon and the name, so the desktop app does not
-          repeat them here. A browser has no title bar and keeps them. */}
-      <div className="topbar-left" {...drag}>
-      {(!nativeTitleBar || remoteHost) && (
-      <div className="brand" {...drag}>
-        {!nativeTitleBar && (
+    <header className={`topbar${ownTitleBar ? " title" : ""}`}>
+      <div className="topbar-left">
+      {/* The title bar of a Linux window or a Mac already shows the name. */}
+      {(named || remoteHost) && (
+      <div className="brand">
+        {named && (
           <>
             <span className="brand-mark" aria-hidden>
               <svg width="16" height="16" viewBox="0 0 16 16">
@@ -161,7 +158,7 @@ export function TopBar({ m, prefs, setPrefs, onSettings, onKeys, onOpen }: Props
         )}
       </nav>
 
-      <div className="topbar-right" {...drag}>
+      <div className="topbar-right">
       {(cam.open || onNotes) && <JobStrip m={m} bar />}
       <div className={`conn${quickPort ? " conn-split" : ""}`}>
         {quickPort && (
@@ -260,7 +257,6 @@ export function TopBar({ m, prefs, setPrefs, onSettings, onKeys, onOpen }: Props
           </svg>
         </button>
       </div>
-      <WindowControls />
       </div>
     </header>
     {/* outside the bar, or its buttons take the bar's colours */}

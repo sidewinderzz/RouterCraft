@@ -2,6 +2,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod c2d;
+#[cfg(windows)]
+mod frame;
 mod updater;
 
 use gantry_core::api::{Api, Host};
@@ -193,11 +195,20 @@ fn main() {
             }
             let updater = updater::Updater::start(api.clone());
             app.manage(AppState { api, c2d, updater });
-            #[cfg(windows)]
+            // The window opens when it is complete: with its own title bar in place of Windows' (tauri.conf.json
+            // "visible": false).
             if let Some(w) = app.get_webview_window("main") {
-                set_big_icon(&w);
+                #[cfg(windows)]
+                {
+                    if let Ok(window) = w.hwnd() {
+                        frame::take_title_bar(window.0);
+                    }
+                    set_big_icon(&w);
+                }
+                let _ = w.show();
                 // After an update it isn't the user who starts the program, and Windows would open its window
                 // behind the others.
+                #[cfg(windows)]
                 let _ = w.set_focus();
             }
             Ok(())

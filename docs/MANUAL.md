@@ -64,6 +64,8 @@ that. If you always push the machine to its corner by hand before switching it o
   **Help** (keyboard shortcuts, which version this is).
 - **On the right of the top bar:** the connection, **Machine ▾** (home, unlock, reset the controller),
   the assistant, the phone pendant and Settings.
+- **On Windows** the top bar is the window's title bar too. Drag a free place of it to move the window, or
+  double-click it to fill the screen.
 - **The Machine page** has the position, the jog pad and the macros on the left, the 3D view in the
   middle, the **Job** and **Tools** tabs on the right, and one line of console at the bottom. Click that
   line to open it. Commands typed there go to the controller, through the same checks as a job.

@@ -18,6 +18,8 @@
         "center": true,
         "preventOverflow": true,
         "maximized": true,
+        "visible": false,
+        "theme": "Dark",
         "backgroundColor": "#0b0d11",
         "dragDropEnabled": true,
         "decorations": true,

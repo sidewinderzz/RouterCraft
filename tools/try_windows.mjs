@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import https from "node:https";
 import path from "node:path";
+import { createInterface } from "node:readline";
 import { chromium } from "playwright-core";
 
 const NAME = "RouterCraft";
@@ -120,6 +121,87 @@ async function askForUpdate() {
   return settings.locator("section", { hasText: "Version" }).locator(".hint").first().innerText();
 }
 
+// ------------------------------------------------------------------ the window
+
+/** The mouse and a finger, as Windows gets them from a person (hand.ps1). Gives what takes the orders. */
+async function aHand() {
+  const child = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(import.meta.dirname, "hand.ps1"), NAME.toLowerCase()], { stdio: ["pipe", "pipe", "inherit"] });
+  const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
+  const answer = async () => JSON.parse((await lines.next()).value);
+  assert((await answer()).touch, "This Windows takes no finger");
+  return async (...order) => {
+    child.stdin.write(`${order.join(" ")}\n`);
+    const said = await answer();
+    assert(!said.wrong, `${order.join(" ")}: ${said.wrong}`);
+    return said;
+  };
+}
+
+/** Minimize, Maximize or Restore, Close. */
+const titleButton = (name) => button(name, page.getByRole("group", { name: "Window", exact: true }));
+
+/** Where the middle of something on the page is on the screen. */
+async function middle(hand, what) {
+  const { x, y, width, height } = await what.boundingBox();
+  const { page: at } = await hand("look");
+  const scale = await page.evaluate(() => devicePixelRatio);
+  return [at.left + (x + width / 2) * scale, at.top + (y + height / 2) * scale].map(Math.round);
+}
+
+/** The top bar is the title bar of the window too, which the program has to do itself then (src-tauri/src/frame.rs).
+ *  Pressing a button from inside the page proves nothing here: it is Windows that decides whether the page hears of
+ *  a click or a finger at all. */
+async function tryWindow(hand) {
+  const is = (what, test) => until(what, async () => {
+    const now = await hand("look");
+    return test(now) && now;
+  }, 10);
+  /** A place of the bar with nothing to press: past the last of its menus. */
+  const free = async () => {
+    const [x, y] = await middle(hand, button("Help"));
+    return [x + 60, y];
+  };
+  const near = (a, b) => Math.abs(a - b) <= 12;
+
+  const whole = await is("a window that fills the screen", (w) => w.maximized);
+  assert.deepEqual([whole.page.left, whole.page.top], [0, 0], "The page starts in the corner of the screen");
+
+  await page.evaluate(() => addEventListener("pointerdown", (e) => (window.pressedBy = e.pointerType), true));
+  await hand("tap", ...(await middle(hand, button("File"))));
+  await page.getByRole("menuitem").first().waitFor();
+  assert.equal(await page.evaluate(() => window.pressedBy), "touch");
+  await page.keyboard.press("Escape");
+
+  await hand("tap", ...(await middle(hand, titleButton("Restore"))));
+  await is("a window that is not maximized", (w) => !w.maximized);
+  await titleButton("Maximize").waitFor();
+  await hand("place", 60, 60, 900, 600);
+  let was = await hand("look");
+  assert.equal(was.page.top, was.top, "The page reaches the top of the window");
+  await picture("window");
+
+  for (const [how, x, y] of [["pull", 50, 30], ["slide", -40, -25]]) {
+    const from = await free();
+    await hand(how, ...from, from[0] + x, from[1] + y);
+    was = await is(`the window to move (${how})`, (w) => near(w.left, was.left + x) && near(w.top, was.top + y));
+  }
+
+  await hand("pull", was.page.left + 300, was.top + 2, was.page.left + 300, was.top - 28);
+  await is("the window to get taller", (w) => near(w.top, was.top - 30) && w.bottom === was.bottom);
+
+  await hand("twice", ...(await free()));
+  await is("a double click to maximize", (w) => w.maximized);
+  await hand("twice", ...(await free()));
+  await is("a double click to restore", (w) => !w.maximized);
+
+  await hand("click", ...(await middle(hand, titleButton("Minimize"))));
+  await is("the window to go", (w) => w.minimized);
+  await hand("show", 9);
+  await is("the window to come back", (w) => !w.minimized);
+  await hand("click", ...(await middle(hand, titleButton("Maximize"))));
+  await is("a maximized window", (w) => w.maximized);
+}
+
 // ------------------------------------------------------------------ the pretend GitHub
 
 /** Answers in place of GitHub, with NEXT as the newest release. Its certificate is like the one of a virus
@@ -207,6 +289,10 @@ async function tryIt() {
   await picture("job-done");
   say(`The simulator is connected, homed, and ran a job, all in a window of ${size}.`);
 
+  const hand = await aHand();
+  await tryWindow(hand);
+  say("The top bar moves the window, with the mouse and with a finger, and its buttons work.");
+
   // The real GitHub, with the curl of this Windows. It may be tired of questions from this address.
   const real = await askForUpdate();
   say(`GitHub says: ${real}`);
@@ -238,7 +324,8 @@ async function tryIt() {
   await until("the download to go", () => fs.readdirSync(path.join(data, "update")).length === 0);
   console.log(asked.map((a) => `        asked for ${a}`).join("\n"));
 
-  run("taskkill", "/IM", EXE);
+  await page.keyboard.press("Escape");
+  await hand("tap", ...(await middle(hand, titleButton("Close"))));
   await until("the program to close", () => open(EXE).length === 0);
   run(path.join(folder, "uninstall.exe"), "/S");
   await until("the program to go", () => !fs.existsSync(program));

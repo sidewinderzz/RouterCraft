@@ -572,18 +572,6 @@ button.drop { width: 100%; display: flex; flex-direction: column; gap: 4px; alig
 .macro { min-width: 0; }
 .macro .btn { overflow: hidden; }
 
-/* Custom title bar: the top bar doubles as the window's title bar in the desktop app. */
-.topbar.chrome { padding-top: 0; padding-bottom: 0; padding-right: 0; user-select: none; -webkit-user-select: none; }
-.topbar.chrome .brand { cursor: default; }
-.winctl { display: flex; align-self: stretch; margin-left: 6px; border-left: 1px solid var(--border); }
-.winbtn {
-  width: 46px; border: 0; background: transparent; color: var(--muted);
-  display: grid; place-items: center; cursor: pointer; transition: background 0.12s, color 0.12s;
-}
-.winbtn:hover { background: color-mix(in srgb, var(--header-text) 12%, transparent); color: var(--header-text); }
-.winbtn.close:hover { background: #c42b1c; color: #fff; }
-.winbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
 /* Right-click menu on the bed */
 .ctx-backdrop { position: absolute; inset: 0; z-index: 20; }
 .ctx-menu {
@@ -1303,7 +1291,6 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 }
 .topbar-left, .topbar-right { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; }
 .topbar-right { justify-content: flex-end; gap: 8px; }
-.topbar.chrome { padding-right: 0; }
 .brand { font-size: 15px; font-weight: 600; letter-spacing: 0; margin-right: 4px; color: var(--header-accent); white-space: nowrap; }
 .brand-mark { width: 22px; height: 22px; border-radius: min(6px, var(--radius)); background: var(--header-accent); color: var(--header); }
 .brand small, .mode-tag { color: var(--header-muted); border-color: color-mix(in srgb, var(--header-text) 22%, transparent); }
@@ -1319,8 +1306,29 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 .topbar .btn.icon { width: 30px; height: 30px; }
 .topbar .state { height: 26px; }
 .topbar .conn-quick { height: 30px; }
-.winctl { border-left-color: color-mix(in srgb, var(--header-text) 14%, transparent); }
-.winbtn { color: var(--header-muted); }
+
+/* ---------- the top bar as the window's title bar (components/WindowFrame.tsx) ---------- */
+.topbar.title { padding-right: 0; user-select: none; cursor: default; }
+.topbar.title .topbar-right { padding-right: 142px; }
+.win-drag, .win-edge { position: fixed; top: 0; left: 0; right: 0; }
+/* The browser hands this strip to Windows, which moves the window by it. The page hears nothing of a click
+   there. So what can be pressed is cut out of it, also what lies over the bar for a while. */
+.win-drag { height: 42px; app-region: drag; pointer-events: none; }
+.topbar button, .dialog, .menu-pop, .info-pop, .tool-card, .agent-card, .toast, .failed-dialog { app-region: no-drag; }
+/* An open menu shuts with a click beside it. */
+body:has(.menu-pop, .info-pop) .win-drag { app-region: no-drag; }
+/* The bottom and the sides are pulled just outside of the window. At the top there is only the page. */
+.win-edge { height: 5px; z-index: 81; cursor: ns-resize; app-region: no-drag; }
+/* Over an open dialog: the window can still be put away then. */
+.winctl { --ink: var(--header-text); position: fixed; top: 0; right: 0; z-index: 80; display: flex; height: 42px; app-region: no-drag; }
+.winctl:where(.behind:not(:hover)) { --ink: var(--header-muted); }
+body:has(.backdrop) .winctl { --ink: #fff; }
+body:has(.failed-window) .winctl { --ink: var(--text); }
+.winbtn { display: grid; place-items: center; width: 46px; padding: 0; border: 0; background: transparent; color: var(--ink); }
+.winbtn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.winbtn:active { background: color-mix(in srgb, currentColor 8%, transparent); }
+.winbtn.close:hover { background: #c42b1c; color: #fff; }
+.winbtn.close:active { background: #b3271a; }
 
 /* page tabs: the open one is the page's own colour and joins it with curved feet, like a folder tab */
 .pagetabs { align-self: end; display: flex; gap: 4px; height: 34px; }
@@ -1337,21 +1345,24 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 :root[data-flat="true"] .pagetabs button.on::before, :root[data-flat="true"] .pagetabs button.on::after { display: none; }
 .pagetabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 /* A narrow window (a tablet): Settings and the job's Stop must stay on it. */
-@media (max-width: 1400px) {
+@media (max-width: 1560px) {
   /* The word for what the job does is the first to give way. */
   .topbar:has(.job-mini) { grid-template-columns: minmax(max-content, 1fr) auto minmax(0, auto); }
   .topbar-right > * { flex: none; }
   .topbar-right > .job-mini { flex: 0 1 auto; min-width: 0; }
   .job-mini > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .job-mini > .btn { flex: none; }
-  .topbar:has(.job-mini) .state .chip-port { display: none; }
+  /* The Machine page has these too. */
+  .topbar:has(.job-mini) :is(.state .chip-port, .menu:has(> .machine-menu)) { display: none; }
 }
+@media (max-width: 1320px) { .topbar:has(.job-mini) .brand { font-size: 0; gap: 0; } }
 @media (max-width: 1180px) { .brand { font-size: 0; gap: 0; } .topbar .state .chip-port { display: none; } .pagetabs button { padding: 1px 16px 0; } }
 @media (max-width: 1100px) {
   .topbar:has(.job-mini) .pagetabs button { padding: 1px 12px 0; }
-  /* The Machine page has it too. */
-  .topbar:has(.job-mini) .menu:has(> .machine-menu) { display: none; }
+  .topbar:has(.job-mini) :is(.mode-tag, .topbar-actions > .agent-btn, .topbar-actions > .menu:has(> .pendant-btn)) { display: none; }
+  .topbar .menu:has(> .machine-menu:disabled) { display: none; }
 }
+@media (max-width: 940px) { .topbar:has(.job-mini) .pagetabs button { padding: 1px 8px 0; } }
 
 /* banners sit on the page, under the tabs */
 .banner { background: color-mix(in srgb, var(--red) 14%, var(--page-top)); }
