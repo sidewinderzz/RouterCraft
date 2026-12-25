@@ -94,9 +94,11 @@ say so if you couldn't try something.
 Is something wrong with the draft? Correct it on `main` and press **Run workflow** again. The new draft takes
 the place of the old one.
 
-GitHub builds the installers for every change on `main` too, so that a release can't fail on the day. To try
-one, open **Actions**, **Installers** and a run: the files are at the bottom of its page. **Run workflow** there
-builds them for another branch.
+GitHub builds the installers for every change on `main` too, so that a release can't fail on the day. It also
+installs them and looks whether RouterCraft opens. On Windows it runs a job on the simulator, and RouterCraft has to
+update itself to a pretend next version (`tools/try_windows.mjs`, `tools/try_linux.sh`). To try an installer
+yourself, open **Actions**, **Installers** and a run: the files and some pictures are at the bottom of its page.
+**Run workflow** there builds them for another branch.
 
 ## License
 
