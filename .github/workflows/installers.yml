@@ -73,17 +73,14 @@ jobs:
           name: installer-windows-${{ matrix.for }}
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
-      # A version whose updater doesn't work can't be repaired from afar. So the same program is built once
-      # more with a higher number, and the first one has to update itself to that.
-      - name: Build a next version
-        run: |
-          sed -i 's/^version = .*/version = "99.0.0"/' Cargo.toml
-          npx --yes "$TAURI_CLI" build --bundles nsis --config release.conf.json
-        working-directory: src-tauri
-      - name: Install it, use it, update it
+      # For this one run: the title bar with a mouse and a finger, and Tauri's own frameless window beside it.
+      - name: Take the window by its bar
         run: |
           npm install --no-save "$PLAYWRIGHT"
-          node tools/try_windows.mjs src-tauri/target/release/bundle/nsis/*.exe
+          node tools/try_frame.mjs src-tauri/target/release/bundle/nsis/*.exe
+      - name: Pictures as text
+        if: always()
+        run: for f in pictures/*.*; do if [ -f "$f" ]; then echo "::group::$f"; base64 -w 3000 "$f"; echo "::endgroup::"; fi; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

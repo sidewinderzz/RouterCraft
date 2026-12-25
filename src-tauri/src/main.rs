@@ -200,7 +200,9 @@ fn main() {
             if let Some(w) = app.get_webview_window("main") {
                 #[cfg(windows)]
                 {
-                    if let Ok(window) = w.hwnd() {
+                    if std::env::var_os("TRY_FRAME").is_some() {
+                        let _ = w.set_decorations(false);
+                    } else if let Ok(window) = w.hwnd() {
                         frame::take_title_bar(window.0);
                     }
                     set_big_icon(&w);
