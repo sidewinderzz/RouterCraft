@@ -51,8 +51,11 @@ async function until(what, ask, seconds = 30) {
 
 // ------------------------------------------------------------------ the program
 
-/** The process numbers of every open RouterCraft. */
-const running = () => [...run("tasklist", "/FO", "CSV", "/NH", "/FI", `IMAGENAME eq ${EXE}`).matchAll(new RegExp(`^"${EXE}","(\\d+)"`, "gim"))].map((m) => m[1]);
+/** The process numbers of a program that is open. */
+const open = (file) => [...run("tasklist", "/FO", "CSV", "/NH").matchAll(/^"([^"]+)","(\d+)"/gm)].filter((m) => m[1] === file).map((m) => m[2]);
+
+/** What is open in the program's window. Asking for this list doesn't touch the window. */
+const pages = () => fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json()).catch(() => []);
 
 let page;
 const wrong = [];
@@ -60,18 +63,18 @@ const wrong = [];
 /** Waits for the window of the program that was just started, until it shows this version. */
 async function look(version) {
   const shown = () => page.locator(".statusbar").getByText(`v${version}`);
-  let browser;
   await until(`the window of version ${version}`, async () => {
-    if (!browser?.isConnected()) browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`).catch(() => undefined);
-    page = browser?.contexts()[0]?.pages()[0] ?? page;
-    return browser && shown().isVisible().catch(() => false);
+    // To connect to a window that is just opening disturbs it: it can stay white.
+    if (!(await pages()).some((p) => p.title === NAME)) return false;
+    const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 10_000 }).catch(() => undefined);
+    page = browser?.contexts()[0]?.pages()[0];
+    return page && shown().waitFor({ timeout: 10_000 }).then(() => true, () => false);
   }, 90);
   page.setDefaultTimeout(20_000);
   page.on("pageerror", (e) => wrong.push(e.message));
   // GitHub's computers have no graphics card, which the browser mentions.
   page.on("console", (m) => m.type() === "error" && !/WebGL|GPU/.test(m.text()) && wrong.push(m.text()));
-  // As large as on a small laptop, whatever this computer's screen is. Loaded again to hear every complaint,
-  // but not before it was there: a reload stops a first page that is still on its way.
+  // As large as on a small laptop, whatever this computer's screen is. Loaded again to hear every complaint.
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.reload();
   await shown().waitFor();
@@ -203,7 +206,7 @@ async function tryIt() {
   await page.keyboard.press("Escape");
 
   const asked = await pretendGitHub();
-  const before = running();
+  const before = open(EXE);
   await askForUpdate();
   await button(`Update to ${next}`, page.getByRole("dialog", { name: "Settings" })).click();
   const offer = page.getByRole("dialog", { name: `${NAME} ${next} is out` });
@@ -213,11 +216,14 @@ async function tryIt() {
   await button("Restart to update", offer).waitFor({ timeout: 60_000 });
   say(`The update to ${next} is downloaded and checked.`);
   await button("Restart to update", offer).click();
-  await until("the old version to close", () => !running().some((n) => before.includes(n)));
+  await until("the old version to close", () => !open(EXE).some((n) => before.includes(n)));
+  say(`Version ${version} is closed.`);
+  await until("the installer to finish", () => open(path.basename(nextSetup)).length === 0, 60);
+  say("The installer is done.");
   await look(next);
   await picture("updated");
   desktop("whole-screen");
-  assert.equal(running().length, 1, "Only one is open");
+  assert.equal(open(EXE).length, 1, "Only one is open");
   assert.equal(await page.getByRole("dialog").count(), 0, "It still knows the machine");
   say(`Version ${next} opened by itself, with the settings of ${version}.`);
   assert.match(await askForUpdate(), /This is the newest version/);
@@ -225,7 +231,7 @@ async function tryIt() {
   console.log(asked.map((a) => `        asked for ${a}`).join("\n"));
 
   run("taskkill", "/IM", EXE);
-  await until("the program to close", () => running().length === 0);
+  await until("the program to close", () => open(EXE).length === 0);
   run(path.join(folder, "uninstall.exe"), "/S");
   await until("the program to go", () => !fs.existsSync(program));
   assert(fs.existsSync(path.join(data, "prefs.json")), "The settings stay");
@@ -242,6 +248,7 @@ try {
   failed = 1;
   say(`FAILED: ${e.stack}`);
   console.log(`Open programs: ${[...new Set(run("tasklist", "/FO", "CSV", "/NH").match(/^"[^"]+/gm))].map((p) => p.slice(1)).join(", ")}`);
+  console.log(`Its window has: ${(await pages()).map((p) => `"${p.title}" at ${p.url}`).join(", ") || "nothing"}`);
   desktop("failed");
   if (page) {
     console.log(`The window is at ${page.url()}. It complained: ${wrong.join("\n") || "no"}`);
