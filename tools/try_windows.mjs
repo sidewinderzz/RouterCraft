@@ -125,9 +125,13 @@ async function askForUpdate() {
 
 /** The mouse and a finger, as Windows gets them from a person (hand.ps1). Gives what takes the orders. */
 async function aHand() {
-  const child = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(import.meta.dirname, "hand.ps1"), NAME.toLowerCase()], { stdio: ["pipe", "pipe", "inherit"] });
+  const child = spawn("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(import.meta.dirname, "hand.ps1"), NAME], { stdio: ["pipe", "pipe", "inherit"] });
   const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
-  const answer = async () => JSON.parse((await lines.next()).value);
+  const answer = async () => {
+    const { value } = await lines.next();
+    assert(value, "hand.ps1 has stopped");
+    return JSON.parse(value);
+  };
   assert((await answer()).touch, "This Windows takes no finger");
   return async (...order) => {
     child.stdin.write(`${order.join(" ")}\n`);
@@ -148,6 +152,20 @@ async function middle(hand, what) {
   return [at.left + (x + width / 2) * scale, at.top + (y + height / 2) * scale].map(Math.round);
 }
 
+/** Puts the window over all others. At its first start Windows opens things of its own, like questions about
+ *  privacy, and those still lie over it. A finger would land there, so they are closed. */
+async function bringForward(hand) {
+  await hand("front");
+  for (let tries = 0; ; tries++) {
+    const { page: at } = await hand("look");
+    const { program, window } = await hand("there", (at.left + at.right) >> 1, (at.top + at.bottom) >> 1);
+    if ([path.parse(EXE).name, "msedgewebview2"].includes(program)) return;
+    assert(window === "Windows.UI.Core.CoreWindow" && tries < 5, `${program} lies over the window`);
+    run("taskkill", "/F", "/IM", `${program}.exe`);
+    await sleep(1500);
+  }
+}
+
 /** The top bar is the title bar of the window too, which the program has to do itself then (src-tauri/src/frame.rs).
  *  Pressing a button from inside the page proves nothing here: it is Windows that decides whether the page hears of
  *  a click or a finger at all. */
@@ -163,6 +181,7 @@ async function tryWindow(hand) {
   };
   const near = (a, b) => Math.abs(a - b) <= 12;
 
+  await bringForward(hand);
   const whole = await is("a window that fills the screen", (w) => w.maximized);
   assert.deepEqual([whole.page.left, whole.page.top], [0, 0], "The page starts in the corner of the screen");
 
@@ -178,7 +197,7 @@ async function tryWindow(hand) {
   await hand("place", 60, 60, 900, 600);
   let was = await hand("look");
   assert.equal(was.page.top, was.top, "The page reaches the top of the window");
-  await picture("window");
+  desktop("window");
 
   for (const [how, x, y] of [["pull", 50, 30], ["slide", -40, -25]]) {
     const from = await free();

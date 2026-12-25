@@ -1311,16 +1311,16 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 .topbar.title { padding-right: 0; user-select: none; cursor: default; }
 .topbar.title .topbar-right { padding-right: 142px; }
 .win-drag, .win-edge { position: fixed; top: 0; left: 0; right: 0; }
-/* The browser hands this strip to Windows, which moves the window by it. The page hears nothing of a click
-   there. So what can be pressed is cut out of it, also what lies over the bar for a while. */
-.win-drag { height: 42px; app-region: drag; pointer-events: none; }
-.topbar button, .dialog, .menu-pop, .info-pop, .tool-card, .agent-card, .toast, .failed-dialog { app-region: no-drag; }
+/* The browser hands this strip to Windows, which moves the window by it. The page can't count on hearing of a
+   click there. So what can be pressed is cut out of it, also what lies over the bar for a while. */
+.win-drag { height: 42px; pointer-events: none; -webkit-app-region: drag; app-region: drag; }
+.win-edge, .winctl, .topbar button, .dialog, .menu-pop, .info-pop, .tool-card, .agent-card, .toast, .failed-dialog { -webkit-app-region: no-drag; app-region: no-drag; }
 /* An open menu shuts with a click beside it. */
-body:has(.menu-pop, .info-pop) .win-drag { app-region: no-drag; }
+body:has(.menu-pop, .info-pop) .win-drag { -webkit-app-region: no-drag; app-region: no-drag; }
 /* The bottom and the sides are pulled just outside of the window. At the top there is only the page. */
-.win-edge { height: 5px; z-index: 81; cursor: ns-resize; app-region: no-drag; }
+.win-edge { height: 5px; z-index: 81; cursor: ns-resize; }
 /* Over an open dialog: the window can still be put away then. */
-.winctl { --ink: var(--header-text); position: fixed; top: 0; right: 0; z-index: 80; display: flex; height: 42px; app-region: no-drag; }
+.winctl { --ink: var(--header-text); position: fixed; top: 0; right: 0; z-index: 80; display: flex; height: 42px; }
 .winctl:where(.behind:not(:hover)) { --ink: var(--header-muted); }
 body:has(.backdrop) .winctl { --ink: #fff; }
 body:has(.failed-window) .winctl { --ink: var(--text); }
@@ -1356,6 +1356,8 @@ body:has(.failed-window) .winctl { --ink: var(--text); }
   .topbar:has(.job-mini) :is(.state .chip-port, .menu:has(> .machine-menu)) { display: none; }
 }
 @media (max-width: 1320px) { .topbar:has(.job-mini) .brand { font-size: 0; gap: 0; } }
+/* The server's name also stands in the menu of the connection. */
+@media (max-width: 1280px) { .topbar.title .mode-tag { display: none; } }
 @media (max-width: 1180px) { .brand { font-size: 0; gap: 0; } .topbar .state .chip-port { display: none; } .pagetabs button { padding: 1px 16px 0; } }
 @media (max-width: 1100px) {
   .topbar:has(.job-mini) .pagetabs button { padding: 1px 12px 0; }

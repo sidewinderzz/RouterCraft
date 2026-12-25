@@ -1,10 +1,10 @@
 //! The window without Windows' own title bar. The bar at the top of the screen takes its place
 //! (ui/src/components/WindowFrame.tsx).
 //!
-//! For Tauri this stays a window with a title bar. Its own way of leaving it out ("decorations": false) lays a
-//! helper window over the page, and on a touch screen no tap reached the page then. Here Windows asks how much of
-//! the window is frame, and gets "nothing at the top" for an answer. The rest is as in every other window: the
-//! shadow, the round corners, the edges to pull at, and how it snaps to a side of the screen.
+//! For Tauri this stays a window with a title bar. Its own way of leaving it out ("decorations": false) was the
+//! first try, and on a laptop with a touch screen no tap reached the page. Here Windows asks how much of the window
+//! is frame, and gets "nothing at the top" for an answer. The rest is as in every other window: the shadow, the
+//! round corners, the edges to pull at, and how it snaps to a side of the screen.
 
 use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};

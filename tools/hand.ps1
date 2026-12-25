@@ -4,7 +4,7 @@
 #
 #   powershell -File tools/hand.ps1 TITLE
 #
-# "look", "place" and "show" are about the window of a Tauri program with that title.
+# "look", "place", "show" and "front" are about the window of a Tauri program with that title.
 param([string]$Title)
 $ErrorActionPreference = "Stop"
 Add-Type -ReferencedAssemblies System.Core, System.Drawing -TypeDefinition @'
@@ -145,6 +145,8 @@ public static class Hand {
             case "there": return There(n[0], n[1]);
             case "place": SetWindowPos(Window(), IntPtr.Zero, n[0], n[1], n[2], n[3], 0x14); break;
             case "show": ShowWindow(Window(), n[0]); break;
+            // From now on it lies over the other windows.
+            case "front": SetWindowPos(Window(), new IntPtr(-1), 0, 0, 0, 0, 0x13); break;
             case "point": Mouse(n[0], n[1], 0); break;
             case "click": Mouse(n[0], n[1], 2); Mouse(n[0], n[1], 4); break;
             case "twice": for (int i = 0; i < 2; i++) { Mouse(n[0], n[1], 2); Mouse(n[0], n[1], 4); } break;
