@@ -57,27 +57,24 @@ const running = () => [...run("tasklist", "/FO", "CSV", "/NH", "/FI", `IMAGENAME
 let page;
 const wrong = [];
 
-/** The window of the program that was just started, once it shows this version. */
+/** Waits for the window of the program that was just started, until it shows this version. */
 async function look(version) {
-  let last;
-  for (const end = Date.now() + 90_000; Date.now() < end; await sleep(1000)) {
-    try {
-      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 10_000 });
-      page = browser.contexts()[0].pages()[0];
-      page.setDefaultTimeout(20_000);
-      page.on("pageerror", (e) => wrong.push(e.message));
-      // GitHub's computers have no graphics card, which the browser mentions.
-      page.on("console", (m) => m.type() === "error" && !/WebGL|GPU/.test(m.text()) && wrong.push(m.text()));
-      // As large as on a small laptop, whatever this computer's screen is. Loaded again to hear every complaint.
-      await page.setViewportSize({ width: 1366, height: 768 });
-      await page.reload();
-      await page.locator(".statusbar").getByText(`v${version}`).waitFor();
-      return;
-    } catch (e) {
-      last = e;
-    }
-  }
-  throw new Error(`The window of version ${version} didn't come: ${last?.message}`);
+  const shown = () => page.locator(".statusbar").getByText(`v${version}`);
+  let browser;
+  await until(`the window of version ${version}`, async () => {
+    if (!browser?.isConnected()) browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`).catch(() => undefined);
+    page = browser?.contexts()[0]?.pages()[0] ?? page;
+    return browser && shown().isVisible().catch(() => false);
+  }, 90);
+  page.setDefaultTimeout(20_000);
+  page.on("pageerror", (e) => wrong.push(e.message));
+  // GitHub's computers have no graphics card, which the browser mentions.
+  page.on("console", (m) => m.type() === "error" && !/WebGL|GPU/.test(m.text()) && wrong.push(m.text()));
+  // As large as on a small laptop, whatever this computer's screen is. Loaded again to hear every complaint,
+  // but not before it was there: a reload stops a first page that is still on its way.
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.reload();
+  await shown().waitFor();
 }
 
 let pictures = 0;
@@ -247,7 +244,7 @@ try {
   console.log(`Open programs: ${[...new Set(run("tasklist", "/FO", "CSV", "/NH").match(/^"[^"]+/gm))].map((p) => p.slice(1)).join(", ")}`);
   desktop("failed");
   if (page) {
-    console.log(`The window complained: ${wrong.join("\n") || "no"}`);
+    console.log(`The window is at ${page.url()}. It complained: ${wrong.join("\n") || "no"}`);
     const says = await page.locator("body").innerText({ timeout: 5_000 }).catch((e) => e.message);
     console.log(`The window says: ${says.replace(/\s+/g, " ")}`);
     await picture("failed").catch(() => {});

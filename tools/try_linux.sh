@@ -47,6 +47,7 @@ try_package() {
 
 try_raspberry_pi() {
   local pack="$TMP/routercraft-raspberry-pi"
+  command -v curl > /dev/null || { apt-get update -qq && apt-get install -qq -y curl > /dev/null; }
   tar -xzf "$1" -C "$TMP"
   # As the service in pi/systemd starts it, but without a password.
   "$pack/bin/$PROGRAM-server" --port 8095 --data "$TMP/data" --ui "$pack/ui" --pendant &
@@ -56,9 +57,10 @@ try_raspberry_pi() {
   echo "The Raspberry Pi server gives its page, and the phone's."
 }
 
+# The package first: it has to bring the curl that it needs by itself.
 for file in "$@"; do
-  case "$file" in
-    *.deb) try_package "$(realpath "$file")" ;;
-    *.tar.gz) try_raspberry_pi "$(realpath "$file")" ;;
-  esac
+  if [[ "$file" == *.deb ]]; then try_package "$(realpath "$file")"; fi
+done
+for file in "$@"; do
+  if [[ "$file" == *.tar.gz ]]; then try_raspberry_pi "$(realpath "$file")"; fi
 done
