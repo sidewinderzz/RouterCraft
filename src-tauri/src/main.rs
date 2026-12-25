@@ -154,6 +154,23 @@ fn project_file_save(args: &Value) -> Result<Value, String> {
     Ok(Value::Null)
 }
 
+/// The icon in the taskbar and for Alt+Tab, from the program file. Tauri only sets the small one in the title bar.
+/// Windows then looks for the big one itself, and shows a blank one at the first start after installing.
+#[cfg(windows)]
+fn set_big_icon(window: &tauri::WebviewWindow) {
+    use tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID as ICON;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{LoadImageW, SendMessageW, ICON_BIG, IMAGE_ICON, LR_DEFAULTSIZE, WM_SETICON};
+    let Ok(hwnd) = window.hwnd() else { return };
+    // Windows takes the number of an icon in the place of its name.
+    unsafe {
+        let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), ICON as usize as *const u16, IMAGE_ICON, 0, 0, LR_DEFAULTSIZE);
+        if !icon.is_null() {
+            SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, icon as isize);
+        }
+    }
+}
+
 fn main() {
     // `gantry --update-now`: what the updater does, without opening the window.
     if std::env::args().any(|a| a == "--update-now") {
@@ -176,10 +193,11 @@ fn main() {
             }
             let updater = updater::Updater::start(api.clone());
             app.manage(AppState { api, c2d, updater });
-            // After an update it isn't the user who starts the program, and Windows would open its window
-            // behind the others.
             #[cfg(windows)]
             if let Some(w) = app.get_webview_window("main") {
+                set_big_icon(&w);
+                // After an update it isn't the user who starts the program, and Windows would open its window
+                // behind the others.
                 let _ = w.set_focus();
             }
             Ok(())

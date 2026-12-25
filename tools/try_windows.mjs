@@ -102,7 +102,9 @@ function front() {
   try {
     return run("powershell", "-NoProfile", "-Command", `
       Add-Type -Namespace U -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);'
-      $p = 0; [void][U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName`).trim();
+      $p = 0; [void][U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName
+      Add-Type -Namespace U -Name I -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr w, uint m, IntPtr a, IntPtr b);'
+      Get-Process ${EXE.replace(".exe", "")} | ForEach-Object { "big icon " + [U.I]::SendMessageW($_.MainWindowHandle, 0x7F, [IntPtr]1, [IntPtr]0) + ", small icon " + [U.I]::SendMessageW($_.MainWindowHandle, 0x7F, [IntPtr]0, [IntPtr]0) }`).trim().replace(/\s*\n\s*/g, " | ");
   } catch (e) {
     return `? ${e.message}`;
   }
