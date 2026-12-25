@@ -176,6 +176,12 @@ fn main() {
             }
             let updater = updater::Updater::start(api.clone());
             app.manage(AppState { api, c2d, updater });
+            // After an update it isn't the user who starts the program, and Windows would open its window
+            // behind the others.
+            #[cfg(windows)]
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.set_focus();
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

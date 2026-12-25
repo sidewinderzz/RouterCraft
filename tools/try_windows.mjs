@@ -66,6 +66,7 @@ async function look(version) {
   await until(`the window of version ${version}`, async () => {
     // To connect to a window that is just opening disturbs it: it can stay white.
     if (!(await pages()).some((p) => p.title === NAME)) return false;
+    await sleep(3000);
     const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`, { timeout: 10_000 }).catch(() => undefined);
     page = browser?.contexts()[0]?.pages()[0];
     return page && shown().waitFor({ timeout: 10_000 }).then(() => true, () => false);
@@ -94,6 +95,16 @@ function desktop(name) {
       $image.Save('${file}', [Drawing.Imaging.ImageFormat]::Jpeg)`);
   } catch (e) {
     say(`No picture of the whole screen: ${e.message}`);
+  }
+}
+/** For this one run: the program whose window is in front. */
+function front() {
+  try {
+    return run("powershell", "-NoProfile", "-Command", `
+      Add-Type -Namespace U -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);'
+      $p = 0; [void][U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName`).trim();
+  } catch (e) {
+    return `? ${e.message}`;
   }
 }
 const button = (name, where = page) => where.getByRole("button", { name, exact: true });
@@ -178,14 +189,15 @@ async function tryIt() {
 
   // Every start of the program listens to this, also the one after the update.
   run("reg", "add", "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments", "/v", EXE, "/d", `--remote-debugging-port=${PORT} --disable-backgrounding-occluded-windows`, "/f");
+  desktop("before");
   spawn(program, { detached: true, stdio: "ignore" }).unref();
-  desktop("opening");
   // For this one run: what a person sees while it opens, without touching the window.
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     const has = (await pages()).map((p) => `"${p.title}" at ${p.url}`).join(", ") || "nothing";
     say(`${open(EXE).length} open, its window has ${has}`);
-    desktop("first"); await sleep(500);
+    desktop("first");
   }
+  say(`In front: ${front()}`);
   await look(version);
   const first = page.getByRole("dialog", { name: "Set up your machine" });
   await first.getByLabel("Which one").selectOption({ label: "Another GRBL router" });
@@ -228,11 +240,12 @@ async function tryIt() {
   await until("the installer to finish", () => open(path.basename(nextSetup)).length === 0, 60);
   say("The installer is done.");
   // For this one run: what a person sees while it opens, without touching the window.
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 5; i++) {
     const has = (await pages()).map((p) => `"${p.title}" at ${p.url}`).join(", ") || "nothing";
     say(`${open(EXE).length} open, its window has ${has}`);
-    desktop("after"); await sleep(500);
+    desktop("after");
   }
+  say(`In front: ${front()}`);
   await look(next);
   await picture("updated");
   desktop("whole-screen");
