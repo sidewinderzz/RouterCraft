@@ -2,8 +2,10 @@
 # like a person's: to whatever window lies there. Reads an order from each line ("tap 300 20") and answers it
 # with a line of JSON.
 #
-#   powershell -File tools/hand.ps1 PROGRAM
-param([string]$Program)
+#   powershell -File tools/hand.ps1 TITLE
+#
+# "look", "place" and "show" are about the window of a Tauri program with that title.
+param([string]$Title)
 $ErrorActionPreference = "Stop"
 Add-Type -ReferencedAssemblies System.Core, System.Drawing -TypeDefinition @'
 using System;
@@ -35,6 +37,7 @@ public static class Hand {
     [DllImport("user32.dll")] static extern void mouse_event(uint what, int x, int y, int data, IntPtr extra);
     [DllImport("user32.dll", SetLastError = true)] static extern bool InitializeTouchInjection(uint fingers, uint shown);
     [DllImport("user32.dll", SetLastError = true)] static extern bool InjectTouchInput(uint count, [In] Finger[] fingers);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string kind, string title);
     [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Spot at);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
@@ -47,12 +50,13 @@ public static class Hand {
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr window, int how);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint how);
 
-    static string program;
+    static string title;
+    static readonly Stopwatch SinceTouch = new Stopwatch();
 
     static IntPtr Window() {
-        var open = Process.GetProcessesByName(program).Where(p => p.MainWindowHandle != IntPtr.Zero).ToList();
-        if (open.Count == 0) throw new Exception(program + " has no window");
-        return open[0].MainWindowHandle;
+        IntPtr window = FindWindow("Tauri Window", title);
+        if (window == IntPtr.Zero) throw new Exception("There is no window " + title);
+        return window;
     }
 
     static string Owner(IntPtr window) {
@@ -62,6 +66,8 @@ public static class Hand {
     }
 
     static void Mouse(int x, int y, uint what) {
+        // For half a second after a finger, Chromium takes the mouse for an echo of it.
+        while (SinceTouch.IsRunning && SinceTouch.ElapsedMilliseconds < 700) Thread.Sleep(20);
         SetCursorPos(x, y);
         Thread.Sleep(30);
         if (what != 0) mouse_event(what, 0, 0, 0, IntPtr.Zero);
@@ -78,6 +84,7 @@ public static class Hand {
         finger[0].orientation = 90;
         finger[0].pressure = 512;
         if (!InjectTouchInput(1, finger)) throw new Exception("Windows takes no finger: error " + Marshal.GetLastWin32Error());
+        SinceTouch.Restart();
         Thread.Sleep(15);
     }
 
@@ -149,8 +156,8 @@ public static class Hand {
         return "{}";
     }
 
-    public static void Listen(string name) {
-        program = name;
+    public static void Listen(string of) {
+        title = of;
         // Counts in the screen's own pixels, also where Windows shows everything bigger.
         SetThreadDpiAwarenessContext(new IntPtr(-4));
         bool touch = InitializeTouchInjection(1, 1);
@@ -164,4 +171,4 @@ public static class Hand {
     }
 }
 '@
-[Hand]::Listen($Program)
+[Hand]::Listen($Title)
