@@ -449,7 +449,11 @@ export const CamCanvas = forwardRef<CanvasHandle, Props>(function CamCanvas(p, r
     const y0 = v.cy - size.h / 2 / v.s, y1 = v.cy + size.h / 2 / v.s;
     const txt = (mm: number) => `${+fromMm(mm, p.units).toFixed(p.units === "in" ? 2 : 0)}`;
     for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) out.push(<text key={`x${x}`} x={W(x, 0)[0] + 3} y={size.h - 4} className="cam-ruler">{txt(x)}</text>);
-    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) out.push(<text key={`y${y}`} x={3} y={W(0, y)[1] - 3} className="cam-ruler">{txt(y)}</text>);
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
+      const at = W(0, y)[1] - 3;
+      // The lowest line belongs to the x labels.
+      if (at < size.h - 16) out.push(<text key={`y${y}`} x={3} y={at} className="cam-ruler">{txt(y)}</text>);
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, size, p.units]);

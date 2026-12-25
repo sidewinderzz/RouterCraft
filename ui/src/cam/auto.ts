@@ -2,6 +2,7 @@
 // file) into the toolpaths to cut them. Through shapes get cut out, shallower ones pocketed,
 // and holes the size of the bit drilled. Everything it makes is a normal toolpath to review.
 import type { LibTool } from "../components/JobExtras";
+import { counted } from "../format";
 import { shapeBox, type CamJob, type CamOp, type CamShape, type P } from "./model";
 import { newOp } from "./OpsPanel";
 
@@ -102,7 +103,7 @@ export function autoOps(job: CamJob, bits: LibTool[], fmt: (mm: number) => strin
   for (const g of [...pockets.values()].sort((a, b) => a.depth - b.depth)) add("pocket", `Pocket ${g.depth >= T - 1e-6 ? "through" : fmt(g.depth)}`, g.shapes, { start_depth: g.start, end_depth: g.depth, ...(g.depth >= T - 1e-6 ? { through: true } : {}) });
   if (insides.length) add("contour", "Cut out openings", insides, { ofset_dir: 1, end_depth: T, through: true });
   if (outers.length) add("contour", "Cut out the part", outers, { ofset_dir: -1, end_depth: T, through: true });
-  if (small.length) notes.push(`Skipped ${small.length} shape(s) narrower than the ${fmt(D)} bit (${small.slice(0, 4).join(", ")}${small.length > 4 ? "…" : ""}). Use a smaller bit for those.`);
-  notes.unshift(`Made ${ops.length} toolpath(s) with ${bit.name}. Check the depths and bit on each, then Preview.`);
+  if (small.length) notes.push(`Skipped ${counted(small.length, "shape")} narrower than the ${fmt(D)} bit (${small.slice(0, 4).join(", ")}${small.length > 4 ? "…" : ""}). Use a smaller bit there.`);
+  notes.unshift(`Made ${counted(ops.length, "toolpath")} with ${bit.name}. Check the depths and the bit, then Preview.`);
   return { ops, notes };
 }

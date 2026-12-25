@@ -25,6 +25,26 @@ use geom::{dist, Offsetter, Poly, P};
 use serde::Serialize;
 use std::path::Path;
 
+/// A number with its word: "1 shape", "3 shapes", "2 passes".
+pub fn counted(n: usize, word: &str) -> String {
+    let end = match word {
+        _ if n == 1 => "",
+        w if w.ends_with('s') || w.ends_with("sh") => "es",
+        _ => "s",
+    };
+    format!("{n} {word}{end}")
+}
+
+pub(crate) fn were(n: usize) -> &'static str {
+    if n == 1 { "was" } else { "were" }
+}
+
+/// What a drawing's reader says about lines that aren't closed.
+pub(crate) fn open_lines(n: usize) -> String {
+    let (dont, they) = if n == 1 { ("doesn't", "It") } else { ("don't", "They") };
+    format!("{} {dont} close into a loop. {they} can only be cut along the line (contour \"on\").", counted(n, "line"))
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct ToolpathReport {
     pub name: String,
@@ -313,7 +333,7 @@ fn finish_note(t: &Toolpath, allowance: f64, steps: usize, stepped: usize) -> St
         format!(", then a {allowance:.2} mm finish pass at full depth")
     };
     if stepped > 0 && !t.flag("finish_each_level") {
-        s.push_str(&format!(" ({stepped} loop(s) finished in depth steps, because the roughing pass could not run beside them)"));
+        s.push_str(&format!(" ({} finished in depth steps, because the roughing pass could not run alongside)", counted(stepped, "loop")));
     }
     s
 }
@@ -441,7 +461,7 @@ impl Ctx<'_> {
             Side::Outside => "outside",
             Side::Inside => "inside",
         };
-        Ok(format!("{n} loop(s), {side_txt}, {start:.2}-{end:.2} mm deep{fin}"))
+        Ok(format!("{}, {side_txt}, {start:.2}-{end:.2} mm deep{fin}", counted(n, "loop")))
     }
 
     fn cutout(&mut self, t: &Toolpath) -> Result<String, String> {
@@ -496,7 +516,7 @@ impl Ctx<'_> {
         if n == 0 {
             return Err(NO_LOOP.into());
         }
-        let mut note = format!("{n} loop(s) ({n_out} outside, {n_in} inside), {start:.2}-{end:.2} mm deep");
+        let mut note = format!("{} ({n_out} outside, {n_in} inside), {start:.2}-{end:.2} mm deep", counted(n, "loop"));
         if allowance > 0.0 {
             note.push_str(&finish_note(t, allowance, steps, stepped));
         }
@@ -532,7 +552,7 @@ impl Ctx<'_> {
         let fin_lv = finish_levels(t, &tool, start, end, depth_step);
         let finish = (stl > 0.01).then(|| cam::PocketFinish { walls: &walls, levels: &fin_lv, climb: finish_climb(t) });
         cam::pocket(&mut self.w, &rings, start, &lv, step, f.with_slot_for(step, tool.diameter), ramp, rough_climb(t), finish);
-        let mut note = format!("{} ring(s), stepover {step:.2} mm, {start:.2}-{end:.2} mm deep", rings.len());
+        let mut note = format!("{}, stepover {step:.2} mm, {start:.2}-{end:.2} mm deep", counted(rings.len(), "ring"));
         if stl > 0.01 {
             note.push_str(&match fin_lv.len() {
                 _ if t.flag("finish_each_level") => format!(", then a {stl:.2} mm finish pass on the walls at every depth step"),
@@ -568,7 +588,7 @@ impl Ctx<'_> {
         let pocket_on = t.flag("pocket_enabled");
         let flat_w = max_depth * tan_half;
         let flat_region = if deepest > max_depth + 0.01 { Offsetter::new(&region).inward(flat_w) } else { vec![] };
-        let mut note = format!("{} center line(s), up to {:.2} mm deep", lines.len(), deepest.min(max_depth) + start);
+        let mut note = format!("{}, up to {:.2} mm deep", counted(lines.len(), "center line"), deepest.min(max_depth) + start);
 
         let do_pocket = |me: &mut Self| -> Result<(), String> {
             if flat_region.is_empty() || !pocket_on {
@@ -613,7 +633,7 @@ impl Ctx<'_> {
                 }
                 let rings = cam::pocket_rings(&flat_region, step, step, 5000);
                 cam::pocket(&mut self.w, &rings, start, &lv, step, f, None, rough_climb(t), None);
-                note.push_str(&format!(", flat areas cleared with the V-bit ({} rings)", rings.len()));
+                note.push_str(&format!(", flat areas cleared with the V-bit ({})", counted(rings.len(), "ring")));
             } else {
                 note.push_str(", flat areas cleared with the pocket tool");
                 // A round bit can't get into the corners of the floor, or into places narrower
@@ -632,7 +652,7 @@ impl Ctx<'_> {
                     let n = runs.len();
                     let job = ProfileJob { loops: runs, start, levels: lv.clone(), feeds: f, ramp: None, tabs: None, lead: None };
                     cam::profile(&mut self.w, &job);
-                    note.push_str(&format!(", {n} corner clean-up pass(es) with the V-bit"));
+                    note.push_str(&format!(", {} with the V-bit", counted(n, "corner clean-up pass")));
                 }
             }
         }
@@ -658,7 +678,7 @@ impl Ctx<'_> {
         let lv = cam::levels(start, end, step);
         self.w.use_tool(&tool, f.rpm);
         cam::drill(&mut self.w, &centres, start, &lv, f);
-        Ok(format!("{} hole(s), {end:.2} mm deep", centres.len()))
+        Ok(format!("{}, {end:.2} mm deep", counted(centres.len(), "hole")))
     }
 }
 
@@ -731,12 +751,12 @@ impl Ctx<'_> {
         self.w.use_tool(&tool, f.rpm);
         let plan = cam::surface(&mut self.w, &s);
         Ok(format!(
-            "{} pass(es) along {}, {:.2} mm wide each, {}, {start:.2}-{end:.2} mm deep in {} level(s); the bit's center runs {:.1} mm past each end and its edge hangs {:.1} mm off the {} side",
-            plan.passes,
+            "{} along {}, {:.2} mm wide each, {}, {start:.2}-{end:.2} mm deep in {}; the bit's center runs {:.1} mm past each end and its edge hangs {:.1} mm off the {} side",
+            counted(plan.passes, "pass"),
             if along_x { "X" } else { "Y" },
             plan.cut_width,
             if s.zigzag { "back and forth" } else { "one way" },
-            s.levels.len(),
+            counted(s.levels.len(), "level"),
             plan.end_run + if s.zigzag && plan.passes > 1 { plan.cut_width / 2.0 } else { 0.0 },
             plan.side_hang,
             if along_x { "front" } else { "left" },
@@ -761,7 +781,7 @@ pub fn generate(p: &Project, file_name: &str) -> Output {
         p
     } else {
         kept = Project { elements: p.elements.iter().filter(|e| near(e)).cloned().collect(), ..p.clone() };
-        warnings.push(format!("{} shape(s) lie more than {:.0} m from the stock, so they were left out.", p.elements.len() - kept.elements.len(), FAR_MM / 1000.0));
+        warnings.push(format!("{} left out, more than {:.0} m from the stock.", counted(p.elements.len() - kept.elements.len(), "shape"), FAR_MM / 1000.0));
         &kept
     };
     let [zx, zy, zz] = design_zero(p);
@@ -864,4 +884,19 @@ pub fn generate(p: &Project, file_name: &str) -> Output {
     }
     let bits = ctx.w.bits();
     Output { gcode: format!("{head}{}", ctx.w.text), toolpaths: reports, warnings, bits }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_come_with_the_right_word() {
+        assert_eq!(counted(1, "pass"), "1 pass");
+        assert_eq!(counted(2, "pass"), "2 passes");
+        assert_eq!(counted(0, "3D mesh"), "0 3D meshes");
+        assert_eq!(counted(3, "toolpath"), "3 toolpaths");
+        assert!(open_lines(1).starts_with("1 line doesn't close into a loop. It can"));
+        assert!(open_lines(4).starts_with("4 lines don't close into a loop. They can"));
+    }
 }

@@ -11,6 +11,7 @@
 
 use crate::geom::{dist, P};
 use crate::job::{Shape, ShapePoly};
+use crate::{counted, open_lines, were};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f64::consts::TAU;
 
@@ -486,22 +487,22 @@ pub fn read(text: &str) -> Result<(Vec<Shape>, Vec<String>), String> {
             "HATCH" | "DIMENSION" => " (left out on purpose)",
             _ => "",
         };
-        notes.push(format!("{n} {kind} item(s) left out{why}."));
+        notes.push(format!("{} left out{why}.", counted(n, &format!("{kind} item"))));
     }
     if sheet > 0 {
-        notes.push(format!("{sheet} item(s) on a layout sheet (borders, title blocks) were left out."));
+        notes.push(format!("{} on a layout sheet (borders, title blocks) {} left out.", counted(sheet, "item"), were(sheet)));
     }
     if meshes > 0 {
-        notes.push(format!("{meshes} 3D mesh(es) left out."));
+        notes.push(format!("{} left out.", counted(meshes, "3D mesh")));
     }
     if tilted > 0 {
-        notes.push(format!("{tilted} item(s) tilted out of the drawing's flat plane were left out."));
+        notes.push(format!("{} tilted out of the drawing's flat plane {} left out.", counted(tilted, "item"), were(tilted)));
     }
     if damaged > 0 {
-        notes.push(format!("{damaged} item(s) with missing or impossible numbers were left out."));
+        notes.push(format!("{} with missing or impossible numbers {} left out.", counted(damaged, "item"), were(damaged)));
     }
     if fitted > 0 {
-        notes.push(format!("{fitted} curve(s) were stored only as the points they run through. RouterCraft drew a smooth curve through them, which can differ slightly from your CAD program's."));
+        notes.push(format!("{} {} stored only as points. RouterCraft drew a smooth curve through them, which can differ slightly from your CAD program's.", counted(fitted, "curve"), were(fitted)));
     }
 
     // Items drawn twice, one on top of the other, count once. Then join open pieces end to end.
@@ -530,7 +531,7 @@ pub fn read(text: &str) -> Result<(Vec<Shape>, Vec<String>), String> {
         }
     }
     if twins > 0 {
-        notes.push(format!("{twins} item(s) were drawn twice, one on top of the other. Each is used once."));
+        notes.push(format!("{} {} drawn twice, one on top of the other. Only one of each is used.", counted(twins, "item"), were(twins)));
     }
     let mut ends = Ends::default();
     for (i, p) in open.iter().enumerate() {
@@ -571,7 +572,7 @@ pub fn read(text: &str) -> Result<(Vec<Shape>, Vec<String>), String> {
     }
     let open_n = shapes.iter().filter(|s| !s.polys[0].closed).count();
     if open_n > 0 {
-        notes.push(format!("{open_n} line(s) don't close into a loop. They can only be cut along the line (contour \"on\")."));
+        notes.push(open_lines(open_n));
     }
     for (i, s) in shapes.iter_mut().enumerate() {
         s.id = format!("s{}", i + 1);

@@ -682,7 +682,7 @@ mod tests {
     fn surface_covers_the_board_and_turns_round_off_it() {
         let out = generate(&surface_job(json!({}))).unwrap();
         assert_eq!(out.toolpaths[0].status, "made", "{:?}", out.toolpaths);
-        assert!(out.toolpaths[0].note.contains("16 pass(es) along X"), "{}", out.toolpaths[0].note);
+        assert!(out.toolpaths[0].note.contains("16 passes along X"), "{}", out.toolpaths[0].note);
         let mv = moves(&out.gcode);
         // Long passes along X, at each level.
         let mut rows: Vec<f64> = vec![];
@@ -721,7 +721,7 @@ mod tests {
     fn surface_options() {
         // Along Y when asked, or by itself on a board that is longer that way.
         let out = generate(&surface_job(json!({"surface_dir": "y"}))).unwrap();
-        assert!(out.toolpaths[0].note.contains("24 pass(es) along Y"), "{}", out.toolpaths[0].note);
+        assert!(out.toolpaths[0].note.contains("24 passes along Y"), "{}", out.toolpaths[0].note);
         // One way: every pass runs toward +X, with a lift to come back.
         let out = generate(&surface_job(json!({"surface_pattern": "oneway"}))).unwrap();
         let mv = moves(&out.gcode);

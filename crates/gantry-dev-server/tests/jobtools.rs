@@ -251,7 +251,8 @@ fn a_job_stopped_at_a_bit_change_carries_on_with_that_change() {
     api.call("job_start", &json!({ "from_line": 12, "bit_ready": true })).unwrap();
     assert_eq!(job_state(&ev, "tool_change").tool, Some(102));
     wait(&ev, |e| matches!(e, Event::Status { state, .. } if state == "Idle"));
-    assert_eq!(lowest(&ev), -3.0);
+    let z = heights(&ev);
+    assert!(z.windows(2).all(|w| w[1] >= w[0]) && z.last() == Some(&-3.0), "up, and never down: {z:?}");
     let router_on = |ev: &Events| ev.lock().unwrap().iter().any(|e| matches!(e, Event::Status { spindle, .. } if *spindle > 0.0));
     assert!(!router_on(&ev));
     ev.lock().unwrap().clear();
@@ -276,9 +277,9 @@ fn a_job_stopped_at_a_bit_change_carries_on_with_that_change() {
     assert!(!down.is_empty() && down.iter().all(|p| p[2] > 3.99 && p[0] > 19.9 && p[0] < 30.1 && p[1].abs() < 0.01), "{down:?}");
 }
 
-/// The lowest machine Z reported since the events were last cleared.
-fn lowest(ev: &Events) -> f64 {
-    ev.lock().unwrap().iter().filter_map(|e| if let Event::Status { mpos, .. } = e { Some(mpos[2]) } else { None }).fold(0.0, f64::min)
+/// Every machine Z reported since the events were last cleared.
+fn heights(ev: &Events) -> Vec<f64> {
+    ev.lock().unwrap().iter().filter_map(|e| if let Event::Status { mpos, .. } = e { Some(mpos[2]) } else { None }).collect()
 }
 
 // ----- height map --------------------------------------------------------------------------

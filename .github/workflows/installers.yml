@@ -84,10 +84,6 @@ jobs:
         run: |
           npm install --no-save "$PLAYWRIGHT"
           node tools/try_windows.mjs src-tauri/target/release/bundle/nsis/*.exe
-      # For this one run: the pictures in the log too.
-      - name: Pictures as text
-        if: always()
-        run: for f in pictures/*.*; do if [ -f "$f" ]; then echo "::group::$f"; base64 -w 3000 "$f"; echo "::endgroup::"; fi; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -154,10 +150,6 @@ jobs:
           name: installer-linux-${{ matrix.for }}
           path: installer
       - run: bash tools/try_linux.sh $(find installer -type f)
-      # For this one run: the pictures in the log too.
-      - name: Pictures as text
-        if: always()
-        run: for f in pictures/*.*; do if [ -f "$f" ]; then echo "::group::$f"; base64 -w 3000 "$f"; echo "::endgroup::"; fi; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

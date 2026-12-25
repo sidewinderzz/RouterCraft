@@ -108,7 +108,7 @@ fn dxf_lines_drawn_twice_count_once() {
     assert_eq!(s.len(), 2, "{:?}", s.iter().map(|s| &s.name).collect::<Vec<_>>());
     assert!(s.iter().all(|s| s.polys[0].closed));
     assert!(s.iter().any(|s| (area(s) - 100.0).abs() < 1e-6), "{notes:?}");
-    assert!(notes.iter().any(|n| n.contains("5 item(s) were drawn twice")), "{notes:?}");
+    assert!(notes.iter().any(|n| n.contains("5 items were drawn twice")), "{notes:?}");
     // Two squares near each other are two squares.
     assert_eq!(read_dxf("two squares", dxf_file(4, &(sq(0.0) + &sq(0.5)))).0.len(), 2);
 }

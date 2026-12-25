@@ -8,6 +8,7 @@
 
 use crate::geom::{bezier, dist, P};
 use crate::job::{Shape, ShapePoly};
+use crate::{counted, open_lines};
 
 const TOL: f64 = 0.01;
 /// The most an SVG may unpack to (a compressed one can hide gigabytes in a small file).
@@ -154,21 +155,21 @@ pub fn read(bytes: &[u8]) -> Result<(Vec<Shape>, Vec<String>), String> {
     }
     let text = count(&src, "text");
     if text > 0 {
-        notes.push(format!("{text} text item(s) left out. Convert text to paths (Inkscape: Path > Object to Path) first."));
+        notes.push(format!("{} left out. Convert text to paths (Inkscape: Path > Object to Path) first.", counted(text, "text item")));
     }
     let pictures = count(&src, "image");
     if pictures > 0 {
-        notes.push(format!("{pictures} picture(s) left out: only lines and shapes can be cut."));
+        notes.push(format!("{} left out: only lines and shapes can be cut.", counted(pictures, "picture")));
     }
     if seen.clipped > 0 {
-        notes.push(format!("{} group(s) are clipped or masked in the drawing. Their shapes came in whole.", seen.clipped));
+        notes.push(format!("{} came in whole, without the clip or mask of the drawing.", counted(seen.clipped, "group")));
     }
     if seen.far > 0 {
-        notes.push(format!("{} shape(s) are kilometers wide or far away and were left out.", seen.far));
+        notes.push(format!("{} left out: kilometers wide or far away.", counted(seen.far, "shape")));
     }
     let open = shapes.iter().flat_map(|s| &s.polys).filter(|p| !p.closed).count();
     if open > 0 {
-        notes.push(format!("{open} line(s) don't close into a loop. They can only be cut along the line (contour \"on\")."));
+        notes.push(open_lines(open));
     }
     for (i, s) in shapes.iter_mut().enumerate() {
         s.id = format!("s{}", i + 1);

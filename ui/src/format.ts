@@ -32,6 +32,9 @@ export function fmtDuration(ms: number | null | undefined) {
   return `${sec}s`;
 }
 
+/** A number with its word: "1 shape", "3 shapes". */
+export const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 export const fmtInt = (n: number) => Math.round(n).toLocaleString("en-US");
 export const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 

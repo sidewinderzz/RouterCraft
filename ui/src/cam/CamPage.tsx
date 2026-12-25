@@ -6,7 +6,7 @@ import { isStockStep, queue } from "../components/jobQueue";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { call, errText, localFiles, transport } from "../api/backend";
 import { store } from "../api/useMachine";
-import { fromMm, type Units } from "../format";
+import { counted, fromMm, type Units } from "../format";
 import { pageEscape } from "../keys";
 import { ToolLibrary, type LibTool } from "../components/JobExtras";
 import { choiceDialog, confirmDialog, Menu, MenuItem } from "../components/ui";
@@ -433,7 +433,7 @@ export function CamPage(p: { units: Units; wood?: string; paint?: StockPaint; on
     setSel(new Set(shapes.map((s) => s.id)));
     setMsg({
       level: "info",
-      text: `Added ${shapes.length} shape(s) from ${j.name}. The stock stayed ${fmt(W)} × ${fmt(H)} ${u}.${moved ? " The drawing was off the stock, so it was moved onto it." : ""} Drag them where you want them.`,
+      text: `Added ${counted(shapes.length, "shape")} from ${j.name}. The stock stayed ${fmt(W)} × ${fmt(H)} ${u}.${moved ? " The drawing was off the stock, so it was moved onto it." : ""} Drag the drawing where you want it.`,
     });
   }
   const got = (o: Opened, into: boolean) => (into && jobNow.current ? addInto(o.job) : show(o.job, o));
@@ -868,7 +868,7 @@ function JobList(p: { units: Units; saver: JobSaver; msg: Msg; onMsg: (m: Msg) =
             <strong className="cam-job-name">{title(j)}</strong>
             <span className="muted small">{when(j.modified)}</span>
             <span className="muted small">
-              {j.stock ? `${fmt(j.stock.width)} × ${fmt(j.stock.height)} ${p.units} · ` : ""}{j.shapes} shape(s) · {j.ops} toolpath(s)
+              {j.stock ? `${fmt(j.stock.width)} × ${fmt(j.stock.height)} ${p.units} · ` : ""}{counted(j.shapes, "shape")} · {counted(j.ops, "toolpath")}
             </span>
             <button className="btn xs ghost cam-job-del" onClick={(e) => { e.stopPropagation(); del(j); }} title="Delete this job">✕</button>
           </div>

@@ -19,6 +19,7 @@
 
 use crate::geom::P;
 use crate::job::{Shape, ShapePoly};
+use crate::{counted, were};
 use serde_json::json;
 use std::collections::HashMap;
 
@@ -965,10 +966,10 @@ pub fn read(text: &str, up: Option<&str>) -> Result<Part, String> {
     }
     notes.push(format!("STEP part {w:.2} × {h:.2} × {t:.2} mm (file in {unit_name}), {up} side up: {}. Each shape has its depth: press Auto toolpaths.", parts.join(", ")));
     if found.uncuttable > 0 {
-        notes.push(format!("{} sloped or curved face(s) (chamfers, rounded edges, 3D surfaces) can't be made with flat 2.5D cuts and were left out.", found.uncuttable));
+        notes.push(format!("{} (chamfers, rounded edges, 3D surfaces) can't be made with flat 2.5D cuts and {} left out.", counted(found.uncuttable, "sloped or curved face"), were(found.uncuttable)));
     }
     if found.underside > 0 {
-        notes.push(format!("{} feature(s) on the underside were left out: they need the part flipped over.", found.underside));
+        notes.push(format!("{} on the underside {} left out: that needs the part flipped over.", counted(found.underside, "feature"), were(found.underside)));
     }
     if solids > 1 {
         notes.push(format!("The file holds {solids} bodies; they are read together, where they sit in the file."));
@@ -977,7 +978,7 @@ pub fn read(text: &str, up: Option<&str>) -> Result<Part, String> {
         }
     }
     if model.odd_edges > 0 {
-        notes.push(format!("{} edge(s) of a kind RouterCraft doesn't know were read as straight lines.", model.odd_edges));
+        notes.push(format!("{} of a kind RouterCraft doesn't know {} read as straight.", counted(model.odd_edges, "edge"), were(model.odd_edges)));
     }
     Ok(Part { shapes: found.shapes, size: found.size, up, notes })
 }

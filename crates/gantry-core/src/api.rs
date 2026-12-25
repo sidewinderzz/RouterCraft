@@ -372,7 +372,7 @@ impl Api {
     fn open_c2d(&self, path: &Path, name: &str) -> Result<Value, String> {
         let out = gantry_cam::convert(path, name)?;
         let made = out.made();
-        self.emit(crate::events::console("info", format!("{name}: RouterCraft made {made} of {} toolpath(s) from the design", out.toolpaths.len())));
+        self.emit(crate::events::console("info", format!("{name}: RouterCraft made {made} of {} from the design", gantry_cam::counted(out.toolpaths.len(), "toolpath"))));
         for t in &out.toolpaths {
             self.emit(crate::events::console("info", format!("  {} ({}, {}): {} - {}", t.name, t.kind, t.tool, t.status, t.note)));
         }

@@ -597,7 +597,7 @@ fn check(api: &Api, job: &Job, lib: &[Value]) -> Result<ToolOut, String> {
         problems.push(format!("Cuts {deepest:.2} mm deep, the full stock thickness, but no toolpath is marked through."));
     }
     if rapids_low > 0 {
-        problems.push(format!("{rapids_low} rapid move(s) travel sideways below the stock top."));
+        problems.push(format!("{} sideways below the stock top.", gantry_cam::counted(rapids_low, "rapid move")));
     }
     if on.iter().any(|o| o.get("type").and_then(Value::as_str) == Some("surface")) {
         notes.push("The surfacing runs past the edges of the stock on purpose, so cuts outside the stock were not checked.".into());

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { api } from "../api/backend";
 import type { ToolInfo, ToolResult } from "../api/types";
 import { act } from "../api/useMachine";
+import { counted } from "../format";
 import { confirmDialog, type ConfirmOpts } from "./ui";
 
 export const splitLines = (g: string) => g.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -49,7 +50,7 @@ export async function runTool(
               ))}
             </div>
           )}
-          <p className="hint">{lines.length} lines will be sent through the safe streamer. It stops at the first error.</p>
+          <p className="hint">{counted(lines.length, "line")} will be sent through the safe streamer. It stops at the first error.</p>
         </>
       ),
       gcode: r.gcode,

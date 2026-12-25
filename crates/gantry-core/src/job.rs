@@ -3,6 +3,7 @@
 pub use gantry_tools::gcode::clean_line;
 
 use crate::guard::NO_HOME_LIFT;
+use gantry_cam::counted;
 
 /// Longest line GRBL 1.1 accepts (its line buffer is 80 bytes including the terminator).
 pub const MAX_LINE: usize = 79;
@@ -98,8 +99,8 @@ pub fn prepare(text: &str) -> Result<Vec<JobLine>, String> {
     if !too_long.is_empty() {
         let list: Vec<String> = too_long.iter().take(5).map(|n| n.to_string()).collect();
         return Err(format!(
-            "{} line(s) are longer than GRBL's {} character limit (line {}). Re-post the file with fewer decimals.",
-            too_long.len(),
+            "{} longer than GRBL's limit of {} characters (line {}). Re-post the file with fewer decimals.",
+            counted(too_long.len(), "line"),
             MAX_LINE,
             list.join(", ")
         ));

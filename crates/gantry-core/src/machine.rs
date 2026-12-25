@@ -14,6 +14,7 @@ use crate::job::{
 use crate::live::Filters;
 use crate::protocol::{grbl_version, parse_line, rt, Response};
 use crate::transport::Transport;
+use gantry_cam::counted;
 use std::collections::{BTreeMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -573,7 +574,7 @@ struct JobRun {
     check: bool,
     check_errors: Vec<(usize, u32)>,
     /// Lines a check didn't send because the controller would have saved them.
-    check_left_out: u32,
+    check_left_out: usize,
     started: Option<Instant>,
     finished: Option<Instant>,
     est_ms: Option<u64>,
@@ -1337,7 +1338,7 @@ impl Worker {
                 if self.guard_active() && self.require_home && !self.homed && q.iter().any(|l| Guard::moves(l) && !l.starts_with("$H")) {
                     return Err(HOME_FIRST.into());
                 }
-                self.emit(console("info", format!("Running {label} ({} lines)", q.len())));
+                self.emit(console("info", format!("Running {label} ({})", counted(q.len(), "line"))));
                 self.block = Some((q, label));
                 self.block_over_bitsetter = over_bitsetter;
                 self.sync_shared();
@@ -2521,7 +2522,7 @@ impl Worker {
     }
 
     /// Check a whole job before it starts. Err lists the first lines that would go past travel.
-    fn preflight(&self, from: usize) -> Result<u32, String> {
+    fn preflight(&self, from: usize) -> Result<usize, String> {
         let (Some(env), true) = (self.envelope(), self.guard_active()) else { return Ok(0) };
         let Some(j) = self.job.as_ref() else { return Ok(0) };
         let mut g = self.guard.clone();
@@ -2642,7 +2643,7 @@ impl Worker {
             }
             match self.preflight(start_idx) {
                 Ok(0) => {}
-                Ok(n) => self.emit(console("info", format!("Travel guard: {n} move(s) in {name} go above the top of Z travel and will be capped just below it."))),
+                Ok(n) => self.emit(console("info", format!("Travel guard: {} in {name} above the top of Z travel will be capped just below it.", counted(n, "move")))),
                 Err(e) => {
                     let j = self.job.as_mut().unwrap();
                     j.state = JobState::Loaded;
@@ -3302,10 +3303,10 @@ impl Worker {
                             "Check passed: GRBL accepted every line.".to_string()
                         } else {
                             let list: Vec<String> = j.check_errors.iter().take(8).map(|(l, c)| format!("line {l} (error:{c})")).collect();
-                            format!("Check found {} problem(s): {}", j.check_errors.len(), list.join(", "))
+                            format!("Check found {}: {}", counted(j.check_errors.len(), "problem"), list.join(", "))
                         };
                         if j.check_left_out > 0 {
-                            m += &format!(" {} line(s) that set a saved zero were left out, or the check would have changed yours.", j.check_left_out);
+                            m += &format!(" Left out: {} setting a saved zero, or the check would have changed yours.", counted(j.check_left_out, "line"));
                         }
                         m
                     } else {

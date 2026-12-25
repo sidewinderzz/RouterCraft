@@ -4,7 +4,7 @@
 // they fit a laptop screen without scrolling. Feeds come from the tool library for the bit
 // and material.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { feedUnit, fromMm, toMm, type Units } from "../format";
+import { counted, feedUnit, fromMm, toMm, type Units } from "../format";
 import type { LibTool } from "../components/JobExtras";
 import { BitPicture } from "../components/BitPicture";
 import { AutoIcon, Icon, Info, NumInput, WarnIcon } from "../components/ui";
@@ -473,7 +473,7 @@ function OpCard(p: Props & { op: CamOp; setOp: (id: string, patch: Partial<CamOp
 
           <div className="small">{summary}</div>
           <div className="row tight">
-            <span className="muted small grow" title={res?.note}>{k === "surface" ? (op.shapes.length ? `Box around ${op.shapes.length} shape(s)` : "Whole stock") : `${op.shapes.length} shape(s)`}{res && k !== "surface" ? ` · ${res.note}` : ""}</span>
+            <span className="muted small grow" title={res?.note}>{k === "surface" ? (op.shapes.length ? `Box around ${counted(op.shapes.length, "shape")}` : "Whole stock") : counted(op.shapes.length, "shape")}{res && k !== "surface" ? ` · ${res.note}` : ""}</span>
             {k === "surface" && op.shapes.length > 0 && <button className="btn xs ghost" onClick={() => setOp(op.id, { shapes: [] })}>Whole stock</button>}
             <button className="btn xs" disabled={!p.sel.size} onClick={() => p.onUsePicked(op.id)} title="Use the shapes picked in the drawing">Use picked shapes</button>
           </div>

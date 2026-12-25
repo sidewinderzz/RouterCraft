@@ -96,31 +96,6 @@ function desktop(name) {
     say(`No picture of the whole screen: ${e.message}`);
   }
 }
-/** For this one run: the window's place after ShowWindow(how). */
-function restored(how) {
-  try {
-    return run("powershell", "-NoProfile", "-Command", `
-      Add-Type -AssemblyName System.Windows.Forms
-      Add-Type -Namespace U -Name R -MemberDefinition 'public struct Box { public int l, t, r, b; } [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int n); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Box b);'
-      $w = (Get-Process ${EXE.replace(".exe", "")}).MainWindowHandle; [void][U.R]::ShowWindow($w, ${how}); Start-Sleep 1
-      $b = New-Object U.R+Box; [void][U.R]::GetWindowRect($w, [ref]$b); $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-      "$($b.l),$($b.t) to $($b.r),$($b.b) on a desktop of $($a.Width) x $($a.Height)"`).trim();
-  } catch (e) {
-    return `? ${e.message}`;
-  }
-}
-/** For this one run: the program whose window is in front. */
-function front() {
-  try {
-    return run("powershell", "-NoProfile", "-Command", `
-      Add-Type -Namespace U -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint p);'
-      $p = 0; [void][U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName
-      Add-Type -Namespace U -Name I -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr SendMessageW(IntPtr w, uint m, IntPtr a, IntPtr b);'
-      Get-Process ${EXE.replace(".exe", "")} | ForEach-Object { "big icon " + [U.I]::SendMessageW($_.MainWindowHandle, 0x7F, [IntPtr]1, [IntPtr]0) + ", small icon " + [U.I]::SendMessageW($_.MainWindowHandle, 0x7F, [IntPtr]0, [IntPtr]0) }`).trim().replace(/\s*\n\s*/g, " | ");
-  } catch (e) {
-    return `? ${e.message}`;
-  }
-}
 const button = (name, where = page) => where.getByRole("button", { name, exact: true });
 /** GitHub's computers have a small screen. What stops the machine has to be on it all the same. */
 async function stopIsThere() {
@@ -210,15 +185,7 @@ async function tryIt() {
 
   // Every start of the program listens to this, also the one after the update.
   run("reg", "add", "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments", "/v", EXE, "/d", `--remote-debugging-port=${PORT} --disable-backgrounding-occluded-windows`, "/f");
-  desktop("before");
   spawn(program, { detached: true, stdio: "ignore" }).unref();
-  // For this one run: what a person sees while it opens, without touching the window.
-  for (let i = 0; i < 4; i++) {
-    const has = (await pages()).map((p) => `"${p.title}" at ${p.url}`).join(", ") || "nothing";
-    say(`${open(EXE).length} open, its window has ${has}`);
-    desktop("first");
-  }
-  say(`In front: ${front()}`);
   await look(version);
   const first = page.getByRole("dialog", { name: "Set up your machine" });
   await first.getByLabel("Which one").selectOption({ label: "Another GRBL router" });
@@ -235,13 +202,9 @@ async function tryIt() {
   await button("Start").click();
   await state("RUN");
   const size = await stopIsThere();
-  desktop("running");
   await page.locator(".progress-meta").getByText("100.0%").waitFor();
   await state("IDLE");
   await picture("job-done");
-  say(`Not maximized: ${restored(9)}`);
-  desktop("not-maximized");
-  say(`Maximized again: ${restored(3)}`);
   say(`The simulator is connected, homed, and ran a job, all in a window of ${size}.`);
 
   // The real GitHub, with the curl of this Windows. It may be tired of questions from this address.
@@ -265,13 +228,6 @@ async function tryIt() {
   say(`Version ${version} is closed.`);
   await until("the installer to finish", () => open(path.basename(nextSetup)).length === 0, 60);
   say("The installer is done.");
-  // For this one run: what a person sees while it opens, without touching the window.
-  for (let i = 0; i < 5; i++) {
-    const has = (await pages()).map((p) => `"${p.title}" at ${p.url}`).join(", ") || "nothing";
-    say(`${open(EXE).length} open, its window has ${has}`);
-    desktop("after");
-  }
-  say(`In front: ${front()}`);
   await look(next);
   await picture("updated");
   desktop("whole-screen");

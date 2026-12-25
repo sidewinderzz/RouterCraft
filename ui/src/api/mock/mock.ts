@@ -1,5 +1,6 @@
 // MOCK ONLY (?mock in the URL). A fake GRBL 1.1 machine + fake gantry-core behind the same
 // call()/event interface, good enough to click through every panel without hardware or Rust.
+import { counted } from "../../format";
 import { Emitter, type LinkState, type Transport } from "../backend";
 import type {
   Recover,
@@ -182,7 +183,7 @@ class MockMachine implements Transport {
   cmd_send_lines(a: Record<string, unknown>) {
     this.requireFree();
     const lines = (a.lines as string[]).filter((l) => l.trim());
-    this.log("info", `Running ${a.label ?? "block"} (${lines.length} lines)`);
+    this.log("info", `Running ${a.label ?? "block"} (${counted(lines.length, "line")})`);
     for (const l of lines) this.lineQ.push({ line: l, label: String(a.label ?? "") });
     return null;
   }

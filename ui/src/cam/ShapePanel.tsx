@@ -2,7 +2,7 @@
 // line up. One drawn shape also shows its own sizes (corner radius, diameter, sides).
 import { useEffect, useRef, useState } from "react";
 import { loadFonts, rememberFont, textPolys, type FontInfo } from "./text";
-import { fromMm, toMm, type Units } from "../format";
+import { counted, fromMm, toMm, type Units } from "../format";
 import { NumInput } from "../components/ui";
 import { call, errText } from "../api/backend";
 import { boxOf, getDraw, joinOpen, mirrorShape, moveAny, rotateShape, scaleShape, setCurve, toPath, withDraw, withPath, type Draw, type SubPath, type TextDraw } from "./geom";
@@ -129,7 +129,7 @@ export function ShapePanel(p: Props) {
     const base: CamShape = { id: newId(), name: `Joined ${picked[0].name}`, layer: picked[0].layer, polys: [], tabs: [] };
     replaceWith([withPath(base, joined)], new Set(picked.map((x) => x.id)));
     const open = joined.filter((sp) => !sp.closed).length;
-    p.onMsg({ level: "info", text: open ? `Joined. ${open} line(s) are still open (their ends are more than 0.5 mm apart).` : "Joined into closed shape(s)." });
+    p.onMsg({ level: "info", text: open ? `Joined. Still open, with ends more than 0.5 mm apart: ${counted(open, "line")}.` : "Joined. Everything is closed now." });
   };
   const setDraw = (nd: Draw, group: string) => p.change((j) => ({ ...j, shapes: j.shapes.map((s) => (s.id === one!.id ? withDraw(s, nd) : s)) }), group);
   const len = (mm: number, on: (mm: number) => void, label: string, min = 0) => (
@@ -304,7 +304,7 @@ function PointTools(p: Props) {
         <strong className="grow">Points of {s.name}</strong>
         <button className="btn xs primary" onClick={p.onDone} title="Back to picking (Esc)">Done</button>
       </div>
-      <div className="muted small">{count} point(s){p.nodeSel.size ? `, ${p.nodeSel.size} picked` : ""}. Drag points or handles. Double-click the outline to add a point. Shift-click or drag a box to pick several.</div>
+      <div className="muted small">{counted(count, "point")}{p.nodeSel.size ? `, ${p.nodeSel.size} picked` : ""}. Drag points or handles. Double-click the outline to add a point. Shift-click or drag a box to pick several.</div>
       <div className="cam-tools-row">
         <button className="btn xs" disabled={!p.nodeSel.size} onClick={() => curve(true)} title="Smooth curve through the picked points">Curve</button>
         <button className="btn xs" disabled={!p.nodeSel.size} onClick={() => curve(false)} title="Sharp corner at the picked points">Corner</button>

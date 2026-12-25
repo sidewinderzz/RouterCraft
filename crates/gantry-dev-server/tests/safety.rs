@@ -199,7 +199,7 @@ fn a_check_leaves_the_saved_zero_alone() {
     r.m.check().unwrap();
     let j = r.wait_job("done");
     let m = j.message.unwrap_or_default();
-    assert!(m.contains("Check passed") && m.contains("2 line(s)"), "{m}");
+    assert!(m.contains("Check passed") && m.contains("2 lines"), "{m}");
     until("check mode off", || r.m.snapshot().state == "Idle");
     settled(&r, 200);
     assert!(near(r.m.snapshot().wco, was), "{:?}", r.m.snapshot().wco);

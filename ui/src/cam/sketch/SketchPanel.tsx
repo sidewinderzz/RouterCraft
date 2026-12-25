@@ -1,6 +1,6 @@
 // The sketch controls on the CAM page: the bar above the drawing (tool variants, constraint
 // buttons, Finish sketch) and the card on the right (what is picked, and the dimension list).
-import { fromMm, toMm, type Units } from "../../format";
+import { counted, fromMm, toMm, type Units } from "../../format";
 import { NumInput } from "../../components/ui";
 import { indexOf, isDim, measure, ORIGIN, radiusOf, remove, solve, type SkCon, type Sketch, type Solved } from "./core.ts";
 import { setDim, toggleConstruction, WISH_LABEL, WISH_NEEDS, type Wish } from "./tools.ts";
@@ -122,7 +122,7 @@ export function SketchCard(p: {
     <div className="cam-card cam-shape-card sk-card">
       <div className="row tight">
         <strong className="grow">Sketch</strong>
-        <span className={`small ${p.solved.dof === 0 && sk.ents.length ? "sk-ok" : "muted"}`}>{sk.ents.length} curve(s) · {dims.length} dimension(s)</span>
+        <span className={`small ${p.solved.dof === 0 && sk.ents.length ? "sk-ok" : "muted"}`}>{counted(sk.ents.length, "curve")} · {counted(dims.length, "dimension")}</span>
       </div>
       {!sk.ents.length && <div className="muted small">Pick a tool on the left and click in the drawing. Draw it roughly, then pin it down: D adds a dimension, and the buttons above add constraints.</div>}
 

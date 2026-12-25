@@ -205,7 +205,7 @@ fn run() -> Result<(), String> {
     print!("{report}");
     println!("Wrote {} files to {} and {}", files.len(), out_dir.display(), out_zip.display());
     if bad > 0 {
-        return Err(format!("{bad} file(s) did not pass the check. Do not run them."));
+        return Err(format!("{bad} of the files did not pass the check. Do not run those."));
     }
     Ok(())
 }
