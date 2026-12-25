@@ -75,8 +75,7 @@ async function look(version) {
   page.on("pageerror", (e) => wrong.push(e.message));
   // GitHub's computers have no graphics card, which the browser mentions.
   page.on("console", (m) => m.type() === "error" && !/WebGL|GPU/.test(m.text()) && wrong.push(m.text()));
-  // As large as on a small laptop, whatever this computer's screen is. Loaded again to hear every complaint.
-  await page.setViewportSize({ width: 1366, height: 768 });
+  // Loaded again to hear every complaint.
   await page.reload();
   await shown().waitFor();
 }
@@ -97,6 +96,19 @@ function desktop(name) {
     say(`No picture of the whole screen: ${e.message}`);
   }
 }
+/** For this one run: the window's place after ShowWindow(how). */
+function restored(how) {
+  try {
+    return run("powershell", "-NoProfile", "-Command", `
+      Add-Type -AssemblyName System.Windows.Forms
+      Add-Type -Namespace U -Name R -MemberDefinition 'public struct Box { public int l, t, r, b; } [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int n); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Box b);'
+      $w = (Get-Process ${EXE.replace(".exe", "")}).MainWindowHandle; [void][U.R]::ShowWindow($w, ${how}); Start-Sleep 1
+      $b = New-Object U.R+Box; [void][U.R]::GetWindowRect($w, [ref]$b); $a = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+      "$($b.l),$($b.t) to $($b.r),$($b.b) on a desktop of $($a.Width) x $($a.Height)"`).trim();
+  } catch (e) {
+    return `? ${e.message}`;
+  }
+}
 /** For this one run: the program whose window is in front. */
 function front() {
   try {
@@ -110,6 +122,13 @@ function front() {
   }
 }
 const button = (name, where = page) => where.getByRole("button", { name, exact: true });
+/** GitHub's computers have a small screen. What stops the machine has to be on it all the same. */
+async function stopIsThere() {
+  const { width, height } = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  const at = await button("Stop").boundingBox();
+  assert(at && at.x >= 0 && at.y >= 0 && at.x + at.width <= width && at.y + at.height <= height, `Stop is off the window (${width} x ${height})`);
+  return `${width} x ${height}`;
+}
 /** Waits until the machine's state, at the top of the window, is this one. */
 const state = (name) => page.locator(".conn button", { hasText: new RegExp(`^${name}`) }).waitFor();
 
@@ -215,10 +234,15 @@ async function tryIt() {
   await page.locator('input[type=file][accept*=".nc"]').setInputFiles({ name: "square.nc", mimeType: "text/plain", buffer: Buffer.from(JOB) });
   await button("Start").click();
   await state("RUN");
+  const size = await stopIsThere();
+  desktop("running");
   await page.locator(".progress-meta").getByText("100.0%").waitFor();
   await state("IDLE");
   await picture("job-done");
-  say("The simulator is connected, homed, and ran a job.");
+  say(`Not maximized: ${restored(9)}`);
+  desktop("not-maximized");
+  say(`Maximized again: ${restored(3)}`);
+  say(`The simulator is connected, homed, and ran a job, all in a window of ${size}.`);
 
   // The real GitHub, with the curl of this Windows. It may be tired of questions from this address.
   const real = await askForUpdate();

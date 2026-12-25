@@ -296,6 +296,8 @@ for their settings, so toolpaths from a .c2d and RouterCraft's own go through th
 - `viewer/` is the 3D view, `cam/` the CAM page, `components/` everything else. `viewer/pick.ts` says
   which spot of the machine a click means: the one that is seen there, on the board or on the bed.
 - The layout has to work without scrolling at 1280 x 720, and the phone page at 320 x 480.
+  From 900 x 560 on, every control has to be in reach; the side columns may scroll there. A narrower
+  screen, such as an upright tablet, shows the whole page smaller (`ui/src/small-screen.ts`).
 - Colors come from the theme (`theme.ts`), never from the component. Text has at least 4.5:1
   contrast in every theme.
 

@@ -86,6 +86,9 @@ function CamNotes({ notes }: { notes: string[] }) {
   );
 }
 
+/** What a waiting job needs from you comes into view by itself: in a small window it sits further down. */
+const intoView = (card: HTMLElement | null) => card?.scrollIntoView({ block: "nearest" });
+
 export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning, screwNote, stockTop, prefs, setPrefs, tools, tab, toolsPane }: Props) {
   const { job, act } = m;
   const [fromOn, setFromOn] = useState(false);
@@ -296,7 +299,7 @@ export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning
       {a && screwNote && <div className="warning">{screwNote}</div>}
 
       {st === "tool_change" && (
-        <div className="toolchange" role="alert">
+        <div className="toolchange" role="alert" ref={intoView}>
           <div className="tc-title">
             Change bit{" "}
             {prefs.bitSetter ? (
@@ -322,13 +325,13 @@ export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning
         </div>
       )}
       {st === "paused" && job.message?.includes("router has not been turned on") && (
-        <div className="errorcard" role="alert">
+        <div className="errorcard" role="alert" ref={intoView}>
           <div className="tc-title">Router is off</div>
           <div className="tc-sub">{job.message}</div>
         </div>
       )}
       {st === "error_paused" && (
-        <div className="errorcard" role="alert">
+        <div className="errorcard" role="alert" ref={intoView}>
           <div className="tc-title">{job.message ?? "Paused on an error"}</div>
           <div className="tc-sub">Resume skips line {job.error_line ? fmtInt(job.error_line) : "?"} and carries on. Stop ends the job.</div>
         </div>
@@ -343,7 +346,7 @@ export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning
         <div className="row job-opts">
           <span className="nowrap">Start from line</span>
           <NumInput className="from-line" value={fromLine} min={1} max={a.lines} onChange={(v) => setFromLine(Math.max(1, Math.round(v)))} aria-label="Start line" />
-          <span className="hint grow nowrap">of {fmtInt(a.lines)}</span>
+          <span className="grow" />
           <button className="btn xs" onClick={() => jobActions.showLine?.(fromLine)} title="Show the job up to this line in the 3D view. Drag the slider under the 3D view to another spot and press Start from here to change it.">Show</button>
           <button className="btn xs ghost" onClick={() => setFromOn(false)} title="Start from the top again">✕</button>
         </div>

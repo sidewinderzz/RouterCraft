@@ -365,7 +365,7 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 .screw-hit { color: var(--red-ink); font-family: inherit; }
 
 /* ====================================================================== RouterCraft additions */
-.app { overflow: hidden; }
+.app { overflow: hidden; min-width: 900px; } /* A phone shows all of it, smaller: small-screen.ts. */
 .mono { font-family: var(--mono); }
 code { font-family: var(--mono); font-size: 0.92em; padding: 0 3px; border-radius: 4px; background: var(--raised); }
 a { color: var(--accent-on-panel); }
@@ -568,14 +568,6 @@ button.drop { width: 100%; display: flex; flex-direction: column; gap: 4px; alig
   .job-buttons .btn.big { height: 42px; }
   .workspace { padding: 8px; gap: 8px; }
 }
-@media (max-width: 1100px) {
-  .app { height: auto; min-height: 100%; overflow: visible; }
-  .workspace { grid-template-columns: auto var(--rail) minmax(0, 1fr); }
-  .column { overflow: visible; }
-  .center { min-height: 760px; }
-  .column.right { grid-column: 1 / -1; grid-row: 2; width: auto; margin-top: 10px; }
-  .rail.right { display: none; }
-}
 .macros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .macro { min-width: 0; }
 .macro .btn { overflow: hidden; }
@@ -642,7 +634,7 @@ button.drop { width: 100%; display: flex; flex-direction: column; gap: 4px; alig
   background: var(--panel); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
 }
-.float-card .dialog-head { display: flex; align-items: center; justify-content: space-between; }
+.float-card .dialog-head { padding: 0 0 6px; }
 .float-card h2 { font-size: 15px; margin: 0; }
 .steps { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
 
@@ -677,8 +669,9 @@ button.drop { width: 100%; display: flex; flex-direction: column; gap: 4px; alig
 /* move job */
 .viewer-canvas.moving { cursor: move; }
 .overlay.tc { top: 56px; left: 10px; z-index: 3; }
-.move-card { display: grid; gap: 8px; padding: 10px 12px; width: 300px; }
-.move-card .field { flex: 1; }
+.move-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; width: 300px; }
+.move-card .field { flex: 1 1 0; min-width: 0; }
+.move-card .input { width: 100%; min-width: 0; }
 
 /* ====================================================================== fold-away layout */
 /* Side panels sit either side of the 3D view with a thin rail between; clicking a rail folds
@@ -778,10 +771,6 @@ button.drop { width: 100%; display: flex; flex-direction: column; gap: 4px; alig
 .hgrip::after { content: ""; position: absolute; left: 50%; top: 3px; width: 44px; height: 2px; margin-left: -22px; border-radius: 2px; background: var(--border); }
 .hgrip:hover::after { background: var(--accent); }
 @media (max-height: 820px) { .center .console { height: var(--console-h, 170px); } .center .console.closed { height: auto; } }
-@media (max-width: 1100px) {
-  .app > .workspace { flex: none; grid-template-rows: auto; }
-  .column.right { width: auto; }
-}
 /* things that used to push a narrow side panel wider than its column */
 .seg button { white-space: nowrap; }
 .column .btn { min-width: 0; }
@@ -868,11 +857,6 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 .panel.collapsible { padding-top: 2px; }
 .panel.collapsible.closed { padding-bottom: 2px; }
 .console:not(.closed) { padding-top: 2px; }
-
-@media (max-width: 1100px) {
-  .column.right, .right-body { overflow: visible; }
-  .right-body { flex: none; }
-}
 
 /* tighter Position and Jog, so the whole jog pad shows on a 1280x800 screen */
 .dro { gap: 4px; }
@@ -1353,7 +1337,21 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 :root[data-flat="true"] .pagetabs button.on::before, :root[data-flat="true"] .pagetabs button.on::after { display: none; }
 .pagetabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
 /* A narrow window (a tablet): Settings and the job's Stop must stay on it. */
+@media (max-width: 1400px) {
+  /* The word for what the job does is the first to give way. */
+  .topbar:has(.job-mini) { grid-template-columns: minmax(max-content, 1fr) auto minmax(0, auto); }
+  .topbar-right > * { flex: none; }
+  .topbar-right > .job-mini { flex: 0 1 auto; min-width: 0; }
+  .job-mini > .mono { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .job-mini > .btn { flex: none; }
+  .topbar:has(.job-mini) .state .chip-port { display: none; }
+}
 @media (max-width: 1180px) { .brand { font-size: 0; gap: 0; } .topbar .state .chip-port { display: none; } .pagetabs button { padding: 1px 16px 0; } }
+@media (max-width: 1100px) {
+  .topbar:has(.job-mini) .pagetabs button { padding: 1px 12px 0; }
+  /* The Machine page has it too. */
+  .topbar:has(.job-mini) .menu:has(> .machine-menu) { display: none; }
+}
 
 /* banners sit on the page, under the tabs */
 .banner { background: color-mix(in srgb, var(--red) 14%, var(--page-top)); }
@@ -1424,7 +1422,6 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 .workspace > .center > .job-strip { margin: 12px 0 0; }
 .workspace > .center > .hgrip { background: transparent; }
 .workspace.no-left > .center > .console, .workspace.no-left > .center > .job-strip { margin-left: 0; }
-@media (max-width: 1100px) { .workspace > .column.right { padding: 0 12px 12px; } }
 
 /* menus, pop-ups, dialogs */
 .menu-pop, .ctx-menu { background: var(--raised); border-color: var(--border-strong); border-radius: calc(var(--radius-sm) + 1px); box-shadow: var(--shadow-pop); }
@@ -1563,7 +1560,7 @@ button.state .caret { color: var(--muted); margin-left: 2px; }
 .statusbar .console-form .btn:disabled { opacity: 0.45; }
 /* The bottom of the 3D view is one row: the bits chip (and the size in Big view), then the slider. */
 .overlay.bl { flex-direction: row; align-items: center; flex-wrap: wrap; }
-.overlay.bl .scrubber { align-self: auto; flex: 1 1 380px; min-width: 0; }
+.overlay.bl .scrubber { align-self: auto; flex: 1 1 380px; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
 .overlay.bl > .chip { flex: none; }
 .menu-pop .menu-key { flex-wrap: wrap; padding: 2px 12px 8px; max-width: 250px; gap: 6px 12px; }
 

@@ -241,7 +241,7 @@ export function TopBar({ m, prefs, setPrefs, onSettings, onKeys, onOpen }: Props
         {m.connected && needsHome && !m.jobActive && m.state !== "Alarm" && !(sf?.guard && sf?.require_home) && (
           <button className="btn primary" onClick={() => act("Home", api.home)} title="$H homing cycle">Home</button>
         )}
-        <Menu label={<>Machine <span className="caret">▼</span></>} align="right" disabled={!m.connected} title="Home, unlock and reset">
+        <Menu className="btn machine-menu" label={<>Machine <span className="caret">▼</span></>} align="right" disabled={!m.connected} title="Home, unlock and reset">
           {(close) => (
             <>
               <MenuItem disabled={m.jobActive || !canHome} hint="$H" title={canHome ? undefined : "Homing is off in the controller ($22=0)"} onClick={() => { close(); act("Home", api.home); }}>Home the machine</MenuItem>
