@@ -145,7 +145,7 @@ export function MacrosPanel({ m, tools, prefs, setPrefs, units }: { m: MachineHa
         <div className="row tight">
           {manage && <button className="btn xs active" onClick={() => setManage(false)}>Done</button>}
           {!manage && shown.length === 0 && more.length > 0 && (
-            <Menu className="btn xs macro-more" align="right" label={<>More<span className="count">{more.length}</span><span className="caret">▾</span></>} title={`Your ${more.length} macros (no room to show them as buttons right now)`}>
+            <Menu className="btn xs macro-more" align="right" label={<>More<span className="count">{more.length}</span><span className="caret">▼</span></>} title={`Your ${more.length} macros (no room to show them as buttons right now)`}>
               {(close) => <>{moreItems(close)}</>}
             </Menu>
           )}
@@ -220,7 +220,7 @@ export function MacrosPanel({ m, tools, prefs, setPrefs, units }: { m: MachineHa
           })}
           {more.length > 0 && shown.length > 0 && (
             <div className="macro">
-              <Menu className="btn sm macro-more" up label={<><span className="ell">More</span><span className="count">{more.length}</span><span className="caret">▾</span></>} title={`${more.length} more macros`}>
+              <Menu className="btn sm macro-more" up label={<><span className="ell">More</span><span className="count">{more.length}</span><span className="caret">▼</span></>} title={`${more.length} more macros`}>
                 {(close) => <>{moreItems(close)}</>}
               </Menu>
             </div>

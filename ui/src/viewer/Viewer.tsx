@@ -479,7 +479,7 @@ export function Viewer(p: Props) {
             className="btn"
             align="right"
             title="What the 3D view draws"
-            label={<>Show{p.stockBusy && p.showStock && !p.running ? <span className="spin" /> : null} <span className="caret-d">▾</span></>}
+            label={<>Show{p.stockBusy && p.showStock && !p.running ? <span className="spin" /> : null} <span className="caret-d">▼</span></>}
           >
             {() => (
               <>

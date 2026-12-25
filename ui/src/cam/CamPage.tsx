@@ -579,7 +579,7 @@ export function CamPage(p: { units: Units; wood?: string; paint?: StockPaint; on
   return (
     <div className="cam-page" hidden={!pg.open} data-cam-page={pg.open ? "" : undefined}>
       <div className="cam-bar">
-        <Menu label={<>Job <span className="caret">▾</span></>} className="btn sm" title="New, open and save jobs">
+        <Menu label={<>Job <span className="caret">▼</span></>} className="btn sm" title="New, open and save jobs">
           {(close) => (
             <>
               <MenuItem onClick={() => { close(); openPicker(false); }} hint="DXF, SVG, STEP, .c2d">Import a design as a new job…</MenuItem>
@@ -599,7 +599,7 @@ export function CamPage(p: { units: Units; wood?: string; paint?: StockPaint; on
             <input className="input cam-name" value={job.name} onChange={(e) => edit((j) => ({ ...j, name: e.target.value }), "name")} aria-label="Job name" />
             <span className={`cam-saved small ${saved ?? ""}`}>{saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : saved === "error" ? "Not saved" : ""}</span>
             {stepUp && stepSrc && (
-              <Menu label={<>Top side {stepUp.toUpperCase()} <span className="caret">▾</span></>} className="btn sm ghost" title="Which side of the STEP part faces the spindle. Choosing another reads the part again: what was drawn and the toolpaths made so far are dropped. Undo brings them back.">
+              <Menu label={<>Top side {stepUp.toUpperCase()} <span className="caret">▼</span></>} className="btn sm ghost" title="Which side of the STEP part faces the spindle. Choosing another reads the part again: what was drawn and the toolpaths made so far are dropped. Undo brings them back.">
                 {(close) => (
                   <>
                     {["+z", "-z", "+y", "-y", "+x", "-x"].map((s) => <MenuItem key={s} checked={s === stepUp} onClick={() => { close(); if (s !== stepUp) turnStep(s); }}>{s.toUpperCase()} side up</MenuItem>)}
@@ -613,7 +613,7 @@ export function CamPage(p: { units: Units; wood?: string; paint?: StockPaint; on
             </div>
             <div className="cam-bar-group">
               <button className={`btn sm ${view.snap ? "on" : "ghost"}`} onClick={() => setView({ snap: !view.snap })} title="Snap moves to the grid (hold Alt to move freely)">Snap</button>
-              <Menu label={<>Grid {gridLabel} <span className="caret">▾</span></>} className="btn sm ghost" title="Grid size">
+              <Menu label={<>Grid {gridLabel} <span className="caret">▼</span></>} className="btn sm ghost" title="Grid size">
                 {(close) => (
                   <>
                     {gridChoices.map(([g, l]) => <MenuItem key={l} checked={Math.abs(g - view.gridMm) < 1e-6} onClick={() => { close(); setView({ gridMm: g }); }}>{l}</MenuItem>)}

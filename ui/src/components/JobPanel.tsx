@@ -184,7 +184,7 @@ export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning
   jobActions.fromLine = a && !active ? (line?: number) => { setFromOn(true); if (line && line > 0) setFromLine(Math.min(line, a.lines)); setPrefs({ rightTab: "job" }); } : undefined;
 
   // Trace: the bit follows an outline with the spindle off, hovering above the stock. One
-  // button, three kinds behind its ▾: round the whole cut area (organic), round each part, or
+  // button, three kinds behind its ▼: round the whole cut area (organic), round each part, or
   // round the stock. Made fresh from the loaded job each time; the lap is
   // drawn in orange and it asks before it moves. Settings are the Trace card in Tools.
   const traceTool = tools.find((t) => t.id === "perimeter");
@@ -367,7 +367,7 @@ export function JobPanel({ m, analysis: a, units, onOpen, fitWarning, hitWarning
                   <button className="btn sm" disabled={!canStart} onClick={trace} title={`${TRACE_KINDS.find((k) => k.id === kind)!.hint} Spindle off, hovering above the stock. The lap is shown in orange and you confirm before it moves.`}>
                     Trace <small>{kind}</small>
                   </button>
-                  <Menu className="btn sm" align="right" title="What the trace follows" aria-label="What the trace follows" label={<span className="caret">▾</span>}>
+                  <Menu className="btn sm" align="right" title="What the trace follows" aria-label="What the trace follows" label={<span className="caret">▼</span>}>
                     {(close) => (
                       <>
                         {TRACE_KINDS.map((k) => (

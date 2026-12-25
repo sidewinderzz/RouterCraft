@@ -16,6 +16,7 @@
         "minWidth": 1200,
         "minHeight": 700,
         "maximized": true,
+        "backgroundColor": "#0b0d11",
         "dragDropEnabled": true,
         "decorations": true,
         "shadow": true

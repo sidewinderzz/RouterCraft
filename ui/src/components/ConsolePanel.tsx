@@ -116,7 +116,7 @@ export function ConsolePanel({ m, prefs, setPrefs, shown: onPage }: { m: Machine
   );
   const toggle = (
     <button className="panel-head as-btn console-toggle" onClick={() => setPrefs({ hideConsole: !closed })} aria-expanded={!closed} title={closed ? "Open the console" : "Fold the console back to one line"}>
-      <span className="panel-title"><span className="caret">{closed ? "▸" : "▾"}</span>Console</span>
+      <span className="panel-title"><span className="caret">{closed ? "▶" : "▼"}</span>Console</span>
       {closed && last && <span className={`hint mono console-last ${last.kind}`}>{last.text}</span>}
     </button>
   );
@@ -133,7 +133,7 @@ export function ConsolePanel({ m, prefs, setPrefs, shown: onPage }: { m: Machine
             Hide noise
           </label>
           <button className="btn xs ghost" onClick={m.clearConsole}>Clear</button>
-          <button className="btn xs ghost" onClick={() => setPrefs({ consoleOff: true })} title="Put the console away completely. Show ▾ in the 3D view brings it back.">Hide</button>
+          <button className="btn xs ghost" onClick={() => setPrefs({ consoleOff: true })} title="Put the console away completely. Show ▼ in the 3D view brings it back.">Hide</button>
         </div>
       </div>
       <div className="console-log" ref={box} role="log" aria-live="off">

@@ -66,14 +66,14 @@ export function DroPanel({ m, units, onUnits }: { m: MachineHandle; units: Units
       <div className="grid3">
         <button className="btn sm" disabled={!canXY} title={blocked ?? undefined} onClick={() => zero("XY", "Zero XY")}>Zero XY</button>
         <button className="btn sm" disabled={!canXY} title={blocked ?? undefined} onClick={() => zero("XYZ", "Zero all")}>Zero all</button>
-        {/* Go to XY0, with the stock corners on the ▾ beside it (they used to be their own row). */}
+        {/* Go to XY0, with the stock corners on the ▼ beside it (they used to be their own row). */}
         <div className="split-btn">
           <button className="btn sm goto0" disabled={!canMove} onClick={() => act("Go to X0 Y0", () => api.gotoZero("XY"))} title="Lift Z 2 in (no higher than the top), then move to work X0 Y0">Go to XY0</button>
           <Menu
             className="btn sm goto-corner"
             disabled={!canMove || !points.length}
             title={!points.length ? "Go to a stock corner: set the stock size (Stock, Job tab) or open a job that has one" : "Go to a stock corner or the center (lifts Z 2 in first)"}
-            label={<span className="caret">▾</span>}
+            label={<span className="caret">▼</span>}
           >
             {(close) => (
               <>
